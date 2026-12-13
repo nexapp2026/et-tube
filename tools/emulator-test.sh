@@ -8,10 +8,11 @@ log() { echo "=== $*" | tee -a "$R/steps.txt"; }
 shot() { adb exec-out screencap -p > "$R/$1.png" 2>/dev/null || true; }
 acts() {
   adb shell dumpsys activity activities 2>/dev/null \
-    | grep -E "Display #|topResumedActivity|ResumedActivity|mFocusedApp|\* Hist|state=|visible=" \
-    | grep -E "Display #|Resumed|ettube|launcher" > "$R/activities-$1.txt" || true
+    | grep -E "Display #|topResumedActivity|ResumedActivity|\* Hist" \
+    | grep -E "Display #|Resumed|ettube" > "$R/activities-$1.txt" || true
 }
 jlog() { adb logcat -d -s ETTube:I 2>/dev/null > "$R/journal-$1.txt" || true; }
+awake() { echo "$1: $(adb shell dumpsys power | grep -E 'mWakefulness=' | tr -d '\r ')" | tee -a "$R/steps.txt"; }
 
 log "install"
 adb install -r ET-Tube.apk | tee -a "$R/steps.txt"
@@ -19,7 +20,6 @@ adb install -r ET-Tube.apk | tee -a "$R/steps.txt"
 log "second screen (stands in for the car)"
 adb shell settings put global overlay_display_devices 1920x720/160
 sleep 6
-adb shell dumpsys display | grep -E "mDisplayId=|DisplayDeviceInfo\{" | head -20 > "$R/displays.txt"
 CAR=$(adb shell dumpsys display | grep -oE "mDisplayId=[0-9]+" | cut -d= -f2 | sort -n | tail -1 | tr -d '\r')
 echo "car display id: $CAR" | tee -a "$R/steps.txt"
 adb logcat -c
@@ -29,38 +29,54 @@ adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://et-tube.pa
 sleep 30
 shot 1-started; acts 1-started; jlog 1-started
 
-log "2. phone screen off for 40 seconds"
-adb shell input keyevent 223
-sleep 40
-acts 2-screen-off; jlog 2-screen-off
-adb shell dumpsys power | grep -E "mWakefulness=|Wake Locks: size|ettube" > "$R/power-2-screen-off.txt"
+log "2. power button pressed: the phone must come back by itself and the video go on"
+adb shell input keyevent 26
+sleep 2;  awake "2s after power"
+sleep 10; awake "12s after power"
+sleep 25; awake "37s after power"
+shot 2-after-power; acts 2-after-power; jlog 2-after-power
 
-log "3. phone screen on again"
-adb shell input keyevent 224
-adb shell wm dismiss-keyguard
-sleep 20
-shot 3-screen-on; acts 3-screen-on; jlog 3-screen-on
+log "3. power button three more times, ten seconds apart"
+for i in 1 2 3; do adb shell input keyevent 26; sleep 10; awake "press $i +10s"; done
+sleep 15
+shot 3-after-presses; acts 3-after-presses; jlog 3-after-presses
 
-log "4. touch the black phone screen away"
-adb shell input tap 500 1200
-sleep 8
-shot 4-dim-closed; acts 4-dim-closed; jlog 4-dim-closed
+log "4. with a PIN lock on the phone"
+adb shell locksettings set-pin 1234 | tee -a "$R/steps.txt"
+adb shell input keyevent 26
+sleep 12; awake "locked phone, 12s after power"
+sleep 25
+shot 4-locked; acts 4-locked; jlog 4-locked
+adb shell dumpsys window | grep -E "mShowingLockscreen|isKeyguardShowing|KeyguardShowing=|mDreamingLockscreen" | head -5 >> "$R/steps.txt"
+adb shell locksettings clear --old 1234 | tee -a "$R/steps.txt"
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 5
 
-log "5. the real site on the car screen"
+log "5. long press on the black screen: the phone is given back, and may sleep again"
+adb shell input swipe 540 1700 540 1700 1500
+sleep 6
+shot 5-dim-closed; acts 5-dim-closed
+adb shell input keyevent 26
+sleep 12; awake "after giving the phone back, 12s after power"
+jlog 5-dim-closed
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 4
+
+log "6. the real site on the car screen"
 adb shell am force-stop $PKG
 adb logcat -c
 adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://m.youtube.com/watch?v=aqz-KE-bpKQ" | tee -a "$R/steps.txt"
-sleep 45
-shot 5-youtube; acts 5-youtube; jlog 5-youtube
+sleep 40
+shot 6-youtube; acts 6-youtube; jlog 6-youtube
 
-log "6. on the phone itself (no car screen): no black screen must appear"
+log "7. on the phone itself (no car screen): no black screen, and power really sleeps"
 adb shell am force-stop $PKG
 adb logcat -c
 adb shell am start -n $PKG/.MainActivity -d "https://et-tube.pages.dev/test.html" | tee -a "$R/steps.txt"
 sleep 25
-shot 6-phone-only; acts 6-phone-only; jlog 6-phone-only
+shot 7-phone-only; acts 7-phone-only
+adb shell input keyevent 26
+sleep 12; awake "phone only, 12s after power"
+jlog 7-phone-only
 
-adb logcat -d -t 3000 2>/dev/null | grep -iE "ettube|AndroidRuntime|FATAL" | tail -200 > "$R/logcat-tail.txt" || true
+adb logcat -d -t 4000 2>/dev/null | grep -iE "AndroidRuntime|FATAL EXCEPTION|ettube.*(denied|not allowed|SecurityException)" | tail -80 > "$R/problems.txt" || true
 log "done"
-ls -la "$R"
 exit 0

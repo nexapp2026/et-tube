@@ -16,6 +16,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.view.Display
 import android.view.View
 import android.view.ViewGroup
@@ -121,7 +122,19 @@ class MainActivity : Activity() {
      */
     private var wakeLock: PowerManager.WakeLock? = null
     private var webPaused = false
-    private var dimStartedThisSession = false
+
+    /*
+     * Counters that make loops impossible. Whatever the phone or Android Auto does in answer, the
+     * black screen is opened a handful of times per session at most, never twice within ten seconds,
+     * and the phone is woken a limited number of times, never twice within three seconds.
+     */
+    private var dimLaunches = 0
+    private var lastDimLaunch = 0L
+    private var wakeUps = 0
+    private var lastWakeUp = 0L
+
+    /** True while the app is in use on the car screen; false once it has really left it. */
+    private var onCarSession = false
 
     private val flushJournal = object : Runnable {
         override fun run() {
@@ -141,6 +154,7 @@ class MainActivity : Activity() {
     private val screenEvents = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             Journal.add("broadcast ${intent.action?.substringAfterLast('.')} ${state()}")
+            if (intent.action == Intent.ACTION_SCREEN_OFF) wakePhoneAgain()
         }
     }
 
@@ -339,14 +353,41 @@ class MainActivity : Activity() {
     }
 
     /*
-     * On the car screen only: puts the black keep-awake screen on the phone. Once per session, so
-     * that whatever the phone or Android Auto does in answer, it can never turn into a loop.
+     * The power button was pressed while the car screen is playing. A sleeping phone stops the app
+     * and the picture in the car with it, so the phone is woken straight back, onto the black
+     * screen: for the owner the phone still looks switched off, and the car keeps playing.
+     * A long press on the black screen gives the phone back and ends this.
      */
+    private fun wakePhoneAgain() {
+        if (isFinishing || isDestroyed) return
+        if (!onCarSession || dimDismissed || displayId() == Display.DEFAULT_DISPLAY) return
+        val now = SystemClock.elapsedRealtime()
+        if (wakeUps >= 60 || now - lastWakeUp < 3000) return
+        wakeUps++
+        lastWakeUp = now
+        try {
+            val power = getSystemService(POWER_SERVICE) as PowerManager
+            @Suppress("DEPRECATION")
+            val lock = power.newWakeLock(
+                PowerManager.SCREEN_DIM_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "ettube:wake"
+            )
+            lock.acquire(4000)
+            Journal.add("woke the phone again ($wakeUps)")
+        } catch (e: Exception) {
+            Journal.add("wake failed ${e.javaClass.simpleName}")
+        }
+    }
+
+    /* On the car screen only: puts the black keep-awake screen on the phone. */
     private fun showDimOnPhone() {
         if (isFinishing || isDestroyed) return
         if (displayId() == Display.DEFAULT_DISPLAY) return
-        if (dimStartedThisSession || dimDismissed || DimActivity.current != null) return
-        dimStartedThisSession = true
+        if (dimDismissed || DimActivity.current != null) return
+        val now = SystemClock.elapsedRealtime()
+        if (dimLaunches >= 6 || (dimLaunches > 0 && now - lastDimLaunch < 10000)) return
+        dimLaunches++
+        lastDimLaunch = now
         try {
             val options = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)
             val intent = Intent(this, DimActivity::class.java)
@@ -384,7 +425,8 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         // Opened again from the launcher: a new session.
         dimDismissed = false
-        dimStartedThisSession = false
+        dimLaunches = 0
+        wakeUps = 0
         Journal.add("onNewIntent ${state()}")
     }
 
@@ -396,6 +438,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         Journal.add("onStart ${state()}")
+        onCarSession = displayId() != Display.DEFAULT_DISPLAY
         handler.removeCallbacks(closeDim)
         // Six hours at most, so a forgotten session can never drain the battery for days.
         try {
@@ -411,6 +454,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Journal.add("onResume ${state()}")
+        // On the car screen the app stays in front of the phone's lock screen; on the phone it does not.
+        if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(displayId() != Display.DEFAULT_DISPLAY)
         handler.removeCallbacks(openDim)
         handler.postDelayed(openDim, 1500)
     }
@@ -437,6 +482,7 @@ class MainActivity : Activity() {
             )
             web.onPause()
             webPaused = true
+            onCarSession = false
             try {
                 if (wakeLock?.isHeld == true) wakeLock?.release()
             } catch (e: Exception) {

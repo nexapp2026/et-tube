@@ -5,6 +5,9 @@
     <!-- Keeps the phone's processor awake while a video plays on the car screen and the phone's own
          screen is off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Lets the app wake the phone back onto its black screen when the power button is pressed
+         while the car screen is playing. -->
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 

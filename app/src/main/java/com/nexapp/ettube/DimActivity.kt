@@ -16,7 +16,7 @@ import android.widget.TextView
  * them. Instead of letting the phone sleep, this screen keeps it awake at the lowest brightness,
  * all black: on the phone it looks switched off, and the car keeps playing.
  *
- * One touch closes it and gives the phone back.
+ * A long press closes it and gives the phone back (a long press, so a pocket cannot do it).
  */
 class DimActivity : Activity() {
 
@@ -45,8 +45,11 @@ class DimActivity : Activity() {
         text.textSize = 15f
         text.gravity = Gravity.CENTER
         text.setLineSpacing(0f, 1.4f)
-        text.text = "E.T Tube פועל על מסך האוטו\nנגיעה במסך מחזירה את הטלפון"
-        text.setOnClickListener { close() }
+        text.text = "E.T Tube פועל על מסך האוטו\nלחיצה ארוכה על המסך מחזירה את הטלפון"
+        text.setOnLongClickListener {
+            close()
+            true
+        }
         setContentView(text)
 
         @Suppress("DEPRECATION")
