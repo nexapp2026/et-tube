@@ -11,6 +11,7 @@ say() { echo "=== $*"; }
 UI() { python3 tools/ui.py "$@"; }
 # The usual first-run questions: answer whichever is on screen, a few rounds.
 answer() {
+  local i
   for i in $(seq 1 "${1:-6}"); do
     UI tap '^(accept|i agree|agree|continue|next|allow|while using the app|ok|got it|turn on|done|yes|start|confirm|allow all the time|only this time)$' || break
     sleep 2.5
@@ -18,7 +19,7 @@ answer() {
 }
 desk() { DISPLAY=:99 import -window root "$L/$1.png" 2>/dev/null || true; }
 # A slow emulated phone often shows "isn't responding": tell it to wait, as a person would.
-settle() { for i in 1 2 3; do UI tap '^wait$' >/dev/null && sleep 6 || break; done; }
+settle() { local i; for i in 1 2 3; do UI tap '^wait$' >/dev/null && sleep 6 || break; done; }
 
 exec > >(tee -a "$L/steps.txt") 2>&1
 
@@ -70,15 +71,22 @@ DHU=$(find dhu -name desktop-head-unit -type f | head -1)
 Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
 sleep 2
 adb forward tcp:5277 tcp:5277
+( cd "$(dirname "$DHU")" && ./desktop-head-unit --help > "$OLDPWD/$L/dhu-help.txt" 2>&1; true )
+adb logcat -c
 ( cd "$(dirname "$DHU")" && DISPLAY=:99 ./desktop-head-unit > "$OLDPWD/$L/dhu-out.txt" 2>&1 ) &
-for i in 1 2 3 4 5 6 7 8; do
+for n in 1 2 3 4 5 6 7 8; do
   sleep 8
   settle
-  UI dump "p9-phone-$i"
-  desk "car-$i"
+  UI dump "p9-phone-$n"
+  desk "car-$n"
   answer 3
 done
-tail -20 "$L/dhu-out.txt"
+say "what the phone says about the connection"
+adb shell cmd statusbar expand-notifications; sleep 2; UI dump p10-notifications; adb shell cmd statusbar collapse
+adb logcat -d 2>/dev/null | grep -E "GH\.|CAR\.|Gearhead|gearhead|Projection|CarService|HeadUnit" | grep -vE "ETTube" | tail -120 | cut -c1-260 > "$L/aa-logcat.txt"
+DISPLAY=:99 xwininfo -root -tree 2>/dev/null | grep -vE "^$" | head -30
+DISPLAY=:99 glxinfo 2>/dev/null | grep -E "OpenGL renderer|direct rendering" | head -3
+grep -v "ALSA lib" "$L/dhu-out.txt" | tail -20
 adb shell dumpsys display | grep -E "DisplayDeviceInfo\{\"" | cut -c1-120
 adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | head -12
 say "done ($STAGE)"
