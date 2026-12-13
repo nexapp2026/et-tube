@@ -41,6 +41,7 @@ jobs:
       - name: Desktop Head Unit and a virtual desktop
         run: |
           sudo apt-get update -qq
+          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" > /dev/null 2>&1 || echo "no extra kernel modules package"
           sudo apt-get install -y -qq xvfb x11-utils imagemagick xdotool libsdl2-2.0-0 libportaudio2 libc++1 libc++abi1 libgl1-mesa-dri libglx-mesa0 libegl1 mesa-utils > /dev/null || true
           curl -s -o dhu.zip https://dl.google.com/android/repository/desktop-head-unit-linux-x64_r02.1.zip
           mkdir -p dhu && unzip -q dhu.zip -d dhu && find dhu -maxdepth 2 | head -20
