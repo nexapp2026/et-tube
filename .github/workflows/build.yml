@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths-ignore:
       - '**.md'
+      # The Android Auto lab is started by hand and publishes nothing: it must not rebuild the app.
+      - 'tools/aa-lab.sh'
+      - 'tools/ui.py'
+      - '.github/workflows/aa-lab.yml'
   workflow_dispatch:
 
 concurrency:

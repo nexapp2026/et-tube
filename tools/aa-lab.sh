@@ -17,15 +17,19 @@ answer() {
   done
 }
 desk() { DISPLAY=:99 import -window root "$L/$1.png" 2>/dev/null || true; }
+# A slow emulated phone often shows "isn't responding": tell it to wait, as a person would.
+settle() { for i in 1 2 3; do UI tap '^wait$' >/dev/null && sleep 6 || break; done; }
 
 exec > >(tee -a "$L/steps.txt") 2>&1
 
 say "android $(adb shell getprop ro.build.version.release | tr -d '\r') api $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 
 say "install the newest Android Auto over the built-in stub (Android only accepts Google's own signature there)"
-curl -s -L -A "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36" -o /tmp/aa.apk "https://d.apkpure.com/b/APK/$GH?version=latest"
-ls -la /tmp/aa.apk
-adb install -r /tmp/aa.apk 2>&1 | tail -2
+echo "phone processors: $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
+rm -rf /tmp/aa && mkdir -p /tmp/aa
+curl -s -L -A "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36" -o /tmp/aa/aa.xapk "https://d.apkpure.com/b/XAPK/$GH?version=latest"
+( cd /tmp/aa && unzip -q -o aa.xapk && ls -la *.apk && grep -oE '"version_name":"[^"]*"' manifest.json )
+adb install-multiple -r /tmp/aa/*.apk 2>&1 | tail -2
 adb shell dumpsys package $GH | grep -E "versionName|codePath" | head -4
 
 say "our app"
@@ -35,10 +39,12 @@ say "open Android Auto's settings"
 COMP=$(adb shell cmd package query-activities --brief -a com.android.settings.action.IA_SETTINGS 2>/dev/null | grep "$GH/" | head -1 | tr -d '\r ')
 [ -z "$COMP" ] && COMP=$(adb shell cmd package query-activities --brief -a com.android.settings.action.SETTINGS 2>/dev/null | grep "$GH/" | head -1 | tr -d '\r ')
 echo "settings entry: $COMP"
+settle
 adb shell am start -n "$COMP" 2>&1 | tail -1
-sleep 8; UI dump p1-settings
+sleep 10; settle; UI dump p1-settings
 answer 6
-sleep 3; UI dump p2-after-answers
+sleep 3; settle; UI dump p2-after-answers
+adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2
 
 say "developer mode: ten taps on the version line"
 if UI scrolltap '^version' 10; then
@@ -67,6 +73,7 @@ adb forward tcp:5277 tcp:5277
 ( cd "$(dirname "$DHU")" && DISPLAY=:99 ./desktop-head-unit > "$OLDPWD/$L/dhu-out.txt" 2>&1 ) &
 for i in 1 2 3 4 5 6 7 8; do
   sleep 8
+  settle
   UI dump "p9-phone-$i"
   desk "car-$i"
   answer 3
@@ -75,5 +82,5 @@ tail -20 "$L/dhu-out.txt"
 adb shell dumpsys display | grep -E "DisplayDeviceInfo\{\"" | cut -c1-120
 adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | head -12
 say "done ($STAGE)"
-rm -f /tmp/aa.apk
+rm -rf /tmp/aa
 exit 0

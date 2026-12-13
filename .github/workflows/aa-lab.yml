@@ -58,6 +58,8 @@ jobs:
           target: google_apis_playstore
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash tools/aa-lab.sh ${{ inputs.stage }}
