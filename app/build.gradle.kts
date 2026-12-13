@@ -55,3 +55,8 @@ android {
         abortOnError = false
     }
 }
+
+dependencies {
+    // Only for one switch: stop the WebView from adding the app's name to every request.
+    implementation("androidx.webkit:webkit:1.12.1")
+}

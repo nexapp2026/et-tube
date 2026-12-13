@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -16,6 +17,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * One screen: YouTube's own mobile site in a WebView.
@@ -34,6 +37,13 @@ class MainActivity : Activity() {
     // The view YouTube hands over when its own full-screen button is pressed.
     private var fullView: View? = null
     private var fullCallback: WebChromeClient.CustomViewCallback? = null
+
+    /*
+     * The phone's screen is normally off while the car shows the app. A partial wake lock keeps the
+     * processor and the network running for as long as the app is on a screen, and is let go the
+     * moment it leaves one.
+     */
+    private var wakeLock: PowerManager.WakeLock? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,9 +91,27 @@ class MainActivity : Activity() {
             mediaPlaybackRequiresUserGesture = false
             loadWithOverviewMode = true
             useWideViewPort = true
-            // The site treats an embedded WebView as a lesser browser; without the marker it serves
-            // the same page a normal mobile browser gets.
-            userAgentString = userAgentString.replace("; wv", "")
+            // The site and the Google sign-in page treat an embedded WebView as a lesser browser.
+            // Without the WebView markers they serve what a normal mobile browser gets.
+            userAgentString = userAgentString
+                .replace("; wv", "")
+                .replace(Regex(" Build/[^;)]+"), "")
+                .replace(" Version/4.0", "")
+        }
+        // Same reason: by default a WebView adds the app's package name to every request.
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+                WebSettingsCompat.setRequestedWithHeaderOriginAllowList(web.settings, emptySet())
+            }
+        } catch (e: Exception) {
+        }
+
+        try {
+            val power = getSystemService(POWER_SERVICE) as PowerManager
+            wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ettube:playback").apply {
+                setReferenceCounted(false)
+            }
+        } catch (e: Exception) {
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
@@ -159,6 +187,15 @@ class MainActivity : Activity() {
         web.saveState(outState)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Six hours at most, so a forgotten session can never drain the battery for days.
+        try {
+            wakeLock?.acquire(6 * 60 * 60 * 1000L)
+        } catch (e: Exception) {
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         web.onResume()
@@ -172,6 +209,10 @@ class MainActivity : Activity() {
         )
         web.onPause()
         CookieManager.getInstance().flush()
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (e: Exception) {
+        }
         super.onStop()
     }
 
