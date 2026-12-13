@@ -33,5 +33,17 @@
                 <category android:name="android.intent.category.CAR_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The black keep-awake screen shown on the phone while the car screen plays. Its own task,
+             so opening it never drags the main screen off the car display. -->
+        <activity
+            android:name=".DimActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.nexapp.ettube.dim"
+            android:turnScreenOn="true" />
     </application>
 </manifest>

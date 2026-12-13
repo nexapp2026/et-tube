@@ -1,0 +1,82 @@
+package com.nexapp.ettube
+
+import android.app.Activity
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.TextView
+
+/**
+ * A black screen on the phone while the video is on the car screen.
+ *
+ * Android stops apps when the phone goes to sleep, and the picture on the car screen goes with
+ * them. Instead of letting the phone sleep, this screen keeps it awake at the lowest brightness,
+ * all black: on the phone it looks switched off, and the car keeps playing.
+ *
+ * One touch closes it and gives the phone back.
+ */
+class DimActivity : Activity() {
+
+    companion object {
+        @Volatile
+        var current: DimActivity? = null
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        current = this
+        Journal.add("dim onCreate")
+
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val attrs = window.attributes
+        attrs.screenBrightness = 0.01f
+        window.attributes = attrs
+
+        val text = TextView(this)
+        text.setBackgroundColor(Color.BLACK)
+        text.setTextColor(Color.rgb(70, 70, 70))
+        text.textSize = 15f
+        text.gravity = Gravity.CENTER
+        text.setLineSpacing(0f, 1.4f)
+        text.text = "E.T Tube פועל על מסך האוטו\nנגיעה במסך מחזירה את הטלפון"
+        text.setOnClickListener { close() }
+        setContentView(text)
+
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                or View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            )
+    }
+
+    private fun close() {
+        Journal.add("dim closed by touch")
+        MainActivity.dimDismissed = true
+        finish()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        close()
+    }
+
+    override fun onStop() {
+        Journal.add("dim onStop")
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (current === this) current = null
+        Journal.add("dim onDestroy")
+        super.onDestroy()
+    }
+}

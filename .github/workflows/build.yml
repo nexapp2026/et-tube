@@ -64,10 +64,57 @@ jobs:
           sed -i "s/__VERSION__/1.0.${{ github.run_number }}/" site/index.html
           ls -la site
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ET-Tube-apk
+          path: site/ET-Tube.apk
+          retention-days: 7
+
       - name: Publish
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          JOURNAL_KEY: ${{ secrets.JOURNAL_KEY }}
         run: |
           npx wrangler@4 pages project create et-tube --production-branch=main || true
+          if [ -n "${JOURNAL_KEY:-}" ]; then
+            echo "$JOURNAL_KEY" | npx wrangler@4 pages secret put JOURNAL_KEY --project-name=et-tube
+          fi
           npx wrangler@4 pages deploy site --project-name=et-tube --branch=main --commit-dirty=true
+
+  # The same APK on an emulated Android 15 phone with a second screen standing in for the car:
+  # does the app start there, does the black phone screen appear, does the video survive the
+  # phone's screen going off. It does not replace a check in the car, and never blocks a release.
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ET-Tube-apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash tools/emulator-test.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-report
+          path: report
+          retention-days: 7

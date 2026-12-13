@@ -1,0 +1,8 @@
+name = "et-tube"
+pages_build_output_dir = "site"
+compatibility_date = "2026-01-01"
+
+# Where the app's small journal lands (what happened on the car screen), kept 14 days.
+[[kv_namespaces]]
+binding = "JOURNAL"
+id = "ccbec6b329644d8a8e166e1429e1e66c"
