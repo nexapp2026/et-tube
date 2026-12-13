@@ -31,6 +31,37 @@ class MainActivity : Activity() {
 
     private val home = "https://m.youtube.com/"
 
+    /*
+     * A car screen is far wider than a video. Left alone, the site draws the player taller than the
+     * screen (the bottom of the picture and the controls fall off it), and its full-screen mode leaves
+     * black bands on both sides.
+     *   - On the page: the player is never taller than the screen, the whole picture stays visible.
+     *   - In full screen: the picture covers the whole screen, edge to edge.
+     * 48px is the height of the site's top bar. Checked on the live site at 1200x480.
+     */
+    private val wideScreenCss = """
+        @media (min-aspect-ratio: 3/2) {
+          html:not(:fullscreen) #player-container-id,
+          html:not(:fullscreen) #player-container-id #player,
+          html:not(:fullscreen) #player-container-id #movie_player {
+            height: calc(100vh - 48px) !important; padding-bottom: 0 !important; }
+          #player-container-id video.html5-main-video {
+            height: calc(100vh - 48px) !important; object-fit: contain !important; top: 0 !important; }
+        }
+        :fullscreen #movie_player video.html5-main-video,
+        #player-container-id:fullscreen video.html5-main-video {
+          position: fixed !important; left: 0 !important; top: 0 !important;
+          width: 100vw !important; height: 100vh !important; object-fit: cover !important; }
+    """.trimIndent()
+
+    private fun applyWideScreenCss() {
+        val js = "(function(){if(document.getElementById('ettube-style'))return;" +
+            "var s=document.createElement('style');s.id='ettube-style';" +
+            "s.textContent=" + org.json.JSONObject.quote(wideScreenCss) + ";" +
+            "document.documentElement.appendChild(s);})()"
+        web.evaluateJavascript(js, null)
+    }
+
     private lateinit var root: FrameLayout
     private lateinit var web: WebView
 
@@ -122,6 +153,14 @@ class MainActivity : Activity() {
                 // to leave for another app on the phone, which is not what a car screen wants.
                 val scheme = request.url.scheme ?: ""
                 return scheme != "http" && scheme != "https"
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                applyWideScreenCss()
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                applyWideScreenCss()
             }
         }
 
