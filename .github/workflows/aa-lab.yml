@@ -1,0 +1,70 @@
+name: Android Auto lab
+
+# Exploration only, started by hand: a real Android Auto on the newest emulated Android, driven by
+# Google's Desktop Head Unit. Nothing here is published.
+on:
+  workflow_dispatch:
+    inputs:
+      api:
+        description: 'API level (empty = newest with a Play Store image)'
+        required: false
+        default: ''
+      stage:
+        description: 'Which lab script stage to run'
+        required: false
+        default: 'explore'
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the newest Android with a Play Store image
+        id: pick
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          MANAGER=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1)
+          "$MANAGER" --list 2>/dev/null | grep -oE "system-images;android-[0-9A-Za-z.]+;google_apis_playstore[a-z0-9_]*;x86_64" | sort -u > images.txt
+          cat images.txt
+          API="${{ inputs.api }}"
+          if [ -z "$API" ]; then
+            API=$(grep -oE "android-[0-9]+;google_apis_playstore;x86_64" images.txt | grep -oE "android-[0-9]+" | cut -d- -f2 | sort -n | tail -1)
+          fi
+          echo "api=$API" >> "$GITHUB_OUTPUT"
+          echo "Chosen API level: $API"
+
+      - name: Download the latest build of our app
+        run: curl -s -o ET-Tube.apk https://et-tube.pages.dev/ET-Tube.apk && ls -la ET-Tube.apk
+
+      - name: Desktop Head Unit and a virtual desktop
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb x11-utils imagemagick xdotool libsdl2-2.0-0 libportaudio2 libc++1 libc++abi1 > /dev/null || true
+          curl -s -o dhu.zip https://dl.google.com/android/repository/desktop-head-unit-linux-x64_r02.1.zip
+          mkdir -p dhu && unzip -q dhu.zip -d dhu && find dhu -maxdepth 2 | head -20
+          chmod +x dhu/*/desktop-head-unit 2>/dev/null || chmod +x dhu/desktop-head-unit || true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ steps.pick.outputs.api }}
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash tools/aa-lab.sh ${{ inputs.stage }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aa-lab-report
+          path: lab
+          retention-days: 7
