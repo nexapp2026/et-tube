@@ -80,7 +80,10 @@ if ! grep -q "\[" /proc/asound/cards 2>/dev/null; then
   printf 'pcm.!default { type plug slave.pcm "null" }\nctl.!default { type hw card 0 }\n' > ~/.asoundrc
   echo "sound goes to a null device"
 fi
-( cd "$(dirname "$DHU")" && DISPLAY=:99 stdbuf -oL -eL ./desktop-head-unit > "$OLDPWD/$L/dhu-out.txt" 2>&1; echo "head unit exited with code $?" >> "$OLDPWD/$L/dhu-out.txt" ) &
+# The head unit reads typed commands; with nobody typing it reads "end of input" and quits.
+# A pipe that stays open keeps it alive, and lets this script type commands to it.
+rm -f /tmp/dhu-in; mkfifo /tmp/dhu-in; ( sleep 100000 > /tmp/dhu-in ) &
+( cd "$(dirname "$DHU")" && DISPLAY=:99 stdbuf -oL -eL ./desktop-head-unit < /tmp/dhu-in > "$OLDPWD/$L/dhu-out.txt" 2>&1; echo "head unit exited with code $?" >> "$OLDPWD/$L/dhu-out.txt" ) &
 for n in 1 2 3 4 5 6; do
   sleep 12
   settle
