@@ -283,6 +283,16 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 if (!scriptAtStart) web.evaluateJavascript(pageScript, null)
                 applyWideScreenCss()
+                // The site's name only, never the page.
+                Journal.add("page finished ${android.net.Uri.parse(url).host}")
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                if (request.isForMainFrame) Journal.add("page failed code=${error.errorCode}")
             }
         }
 

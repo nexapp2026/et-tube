@@ -22,6 +22,12 @@ adb shell settings put global overlay_display_devices 1920x720/160
 sleep 6
 CAR=$(adb shell dumpsys display | grep -oE "mDisplayId=[0-9]+" | cut -d= -f2 | sort -n | tail -1 | tr -d '\r')
 echo "car display id: $CAR" | tee -a "$R/steps.txt"
+
+log "wait for the network"
+for i in $(seq 1 30); do
+  if adb shell "ping -c 1 -W 2 et-tube.pages.dev" 2>/dev/null | grep -q "1 received\|1 packets received"; then echo "network ready after $i tries" | tee -a "$R/steps.txt"; break; fi
+  sleep 3
+done
 adb logcat -c
 
 log "1. open on the car screen with the test video"

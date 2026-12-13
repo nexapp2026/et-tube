@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
 
@@ -51,14 +50,8 @@ class DimActivity : Activity() {
             true
         }
         setContentView(text)
-
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                or View.SYSTEM_UI_FLAG_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            )
+        // No immersive mode on purpose: hiding the system bars makes Android put its own
+        // "viewing full screen" panel on top, and that panel swallows the long press.
     }
 
     private fun close() {
