@@ -73,9 +73,9 @@ sleep 2
 adb forward tcp:5277 tcp:5277
 ( cd "$(dirname "$DHU")" && ./desktop-head-unit --help > "$OLDPWD/$L/dhu-help.txt" 2>&1; true )
 adb logcat -c
-( cd "$(dirname "$DHU")" && DISPLAY=:99 ./desktop-head-unit > "$OLDPWD/$L/dhu-out.txt" 2>&1 ) &
-for n in 1 2 3 4 5 6 7 8; do
-  sleep 8
+( cd "$(dirname "$DHU")" && DISPLAY=:99 stdbuf -oL -eL ./desktop-head-unit > "$OLDPWD/$L/dhu-out.txt" 2>&1 ) &
+for n in 1 2 3 4 5 6; do
+  sleep 12
   settle
   UI dump "p9-phone-$n"
   desk "car-$n"
@@ -83,7 +83,9 @@ for n in 1 2 3 4 5 6 7 8; do
 done
 say "what the phone says about the connection"
 adb shell cmd statusbar expand-notifications; sleep 2; UI dump p10-notifications; adb shell cmd statusbar collapse
-adb logcat -d 2>/dev/null | grep -E "GH\.|CAR\.|Gearhead|gearhead|Projection|CarService|HeadUnit" | grep -vE "ETTube" | tail -120 | cut -c1-260 > "$L/aa-logcat.txt"
+adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR|GH_|CAR_)[A-Za-z_.]*[ ]*:" | cut -c32-230 | awk '!seen[$0]++' | tail -90 > "$L/aa-logcat.txt"
+adb logcat -d 2>/dev/null | grep -E " [WEF] " | grep -iE "gearhead|carservice|car\.|projection" | grep -v AccessibilityNodeInfoDumper | cut -c32-230 | awk '!seen[$0]++' | tail -40 > "$L/aa-warnings.txt"
+adb shell dumpsys activity services $GH 2>/dev/null | grep -E "ServiceRecord" | cut -c1-160 | head -12
 DISPLAY=:99 xwininfo -root -tree 2>/dev/null | grep -vE "^$" | head -30
 DISPLAY=:99 glxinfo 2>/dev/null | grep -E "OpenGL renderer|direct rendering" | head -3
 grep -v "ALSA lib" "$L/dhu-out.txt" | tail -20
