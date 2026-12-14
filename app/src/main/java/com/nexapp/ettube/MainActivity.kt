@@ -184,6 +184,10 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         dimDismissed = false
         Journal.add("onCreate ${state()} saved=${savedInstanceState != null}")
+        // The size of the screen the app is on (the car's, in the car): decides how big things must be.
+        resources.displayMetrics.let {
+            Journal.add("screen ${it.widthPixels}x${it.heightPixels} px dpi=${it.densityDpi} version=${versionName()}")
+        }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         root = FrameLayout(this)
@@ -350,7 +354,8 @@ class MainActivity : Activity() {
         val asked = intent?.dataString ?: return home
         val allowed = asked.startsWith("https://m.youtube.com/") ||
             asked.startsWith("https://www.youtube.com/") ||
-            asked.startsWith("https://et-tube.pages.dev/")
+            asked.startsWith("https://et-tube.pages.dev/") ||
+            asked.startsWith("https://accounts.google.com/")
         return if (allowed) asked else home
     }
 
@@ -437,6 +442,7 @@ class MainActivity : Activity() {
         dimDismissed = false
         dimLaunches = 0
         wakeUps = 0
+        setIntent(intent)
         Journal.add("onNewIntent ${state()}")
         // Opened again with a page address (the automatic tests do this): show that page.
         if (intent.dataString != null) web.loadUrl(startUrl(intent))
@@ -470,6 +476,17 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(displayId() != Display.DEFAULT_DISPLAY)
         handler.removeCallbacks(openDim)
         handler.postDelayed(openDim, 1500)
+        // Updates are offered on the phone only, never on the car screen.
+        if (displayId() == Display.DEFAULT_DISPLAY) {
+            Updater.check(this, intent?.getStringExtra("ettube_update_info"))
+            intent?.removeExtra("ettube_update_info")
+        }
+    }
+
+    private fun versionName(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+    } catch (e: Exception) {
+        "?"
     }
 
     override fun onPause() {

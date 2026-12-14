@@ -66,6 +66,10 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk site/ET-Tube.apk
           sed -i "s/__VERSION__/1.0.${{ github.run_number }}/" site/index.html
+          # What the app asks to know whether an update is waiting.
+          echo '{"build": ${{ github.run_number }}, "version": "1.0.${{ github.run_number }}", "apk": "ET-Tube.apk"}' > site/version.json
+          # The automatic test of the update screens uses this one (always "newer").
+          echo '{"build": 999999, "version": "test", "apk": "ET-Tube.apk"}' > site/test-update.json
           ls -la site
 
       - uses: actions/upload-artifact@v4

@@ -85,7 +85,10 @@ adb shell settings get secure enabled_notification_listeners | tr ":" "\n" | gre
 
 say "desktop head unit"
 DHU=$(find dhu -name desktop-head-unit -type f | head -1)
-Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
+Xvfb :99 -screen 0 2400x1400x24 >/dev/null 2>&1 &
+# A wide car screen like the Kona's (1920x720 usable): Android Auto sends 1920x1080 with a black band
+# above and below, as it does in such cars.
+printf '[general]\ntouch = true\ntouchpad = false\ncontroller = false\ninstrumentcluster = false\nresolution = 1920x1080\nmarginheight = 360\ndpi = 160\nframerate = 30\n\n[sensors]\nlocation = true\nnight_mode = true\ndriving_status = true\n' > /tmp/car.ini
 sleep 2
 adb forward tcp:5277 tcp:5277
 ( cd "$(dirname "$DHU")" && ./desktop-head-unit --help > "$OLDPWD/$L/dhu-help.txt" 2>&1; true )
@@ -104,7 +107,7 @@ rm -f /tmp/dhu-in; mkfifo /tmp/dhu-in; ( sleep 100000 > /tmp/dhu-in ) &
 rm -f /tmp/dhu-stop
 ( cd "$(dirname "$DHU")" && for k in 1 2 3 4 5; do [ -f /tmp/dhu-stop ] && break
     echo "--- head unit start $k at $(date +%T)" >> "$OLDPWD/$L/dhu-out.txt"
-    DISPLAY=:99 stdbuf -oL -eL ./desktop-head-unit < /tmp/dhu-in 2>&1 | grep -v "ALSA lib" >> "$OLDPWD/$L/dhu-out.txt"
+    DISPLAY=:99 stdbuf -oL -eL ./desktop-head-unit -c /tmp/car.ini < /tmp/dhu-in 2>&1 | grep -v "ALSA lib" >> "$OLDPWD/$L/dhu-out.txt"
     echo "--- head unit stopped at $(date +%T)" >> "$OLDPWD/$L/dhu-out.txt"
     [ -f /tmp/dhu-stop ] && break
     sleep 20
@@ -125,7 +128,36 @@ adb shell dumpsys display | grep -E "DisplayDeviceInfo\{\"" | cut -c1-150
 CARD=$(adb shell dumpsys display | grep -E "mDisplayId=|DisplayInfo\{\"" | grep -B1 gearhead | grep -oE "mDisplayId=[0-9]+" | head -1 | cut -d= -f2)
 [ -z "$CARD" ] && CARD=$(adb shell dumpsys activity displays 2>/dev/null | grep -oE "Display #[0-9]+" | grep -v "#0" | head -1 | tr -dc 0-9)
 echo "car display id: ${CARD:-none}"
-shot() { DISPLAY=:99 import -window root -crop 800x480+560+300 +repage "$L/$1.png" 2>/dev/null || true; }
+GEO=$(DISPLAY=:99 xwininfo -root -tree 2>/dev/null | grep "Desktop Head Unit" | grep -oE "[0-9]+x[0-9]+\+[0-9]+\+[0-9]+" | head -1)
+echo "car window: ${GEO:-none}"
+geo() { [ -n "${GEO:-}" ] || GEO=$(DISPLAY=:99 xwininfo -root -tree 2>/dev/null | grep "Desktop Head Unit" | grep -oE "[0-9]+x[0-9]+\+[0-9]+\+[0-9]+" | head -1); }
+shot() { geo; DISPLAY=:99 import -window root -crop "$GEO" +repage "$L/$1.png" 2>/dev/null || true; }
+# Tap a button found by its picture (tools/aa-templates), wherever it is on the car screen.
+tap_img() {
+  local k r
+  for k in 1 2 3 4; do
+    geo; DISPLAY=:99 import -window root -crop "$GEO" +repage /tmp/now.png 2>/dev/null
+    if r=$(python3 tools/find.py /tmp/now.png "tools/aa-templates/$1.png" "${2:-0.8}"); then
+      echo "found $1 at $r"; car_tap $(echo "$r" | cut -d" " -f1-2); return 0
+    fi
+    sleep 3
+  done
+  echo "not found: $1 (best $r)"; return 1
+}
+# How much of the car screen the picture covers (what is not black).
+cover() {
+  python3 - "$L/$1.png" <<'PY'
+import sys, cv2
+g = cv2.imread(sys.argv[1], cv2.IMREAD_GRAYSCALE)
+h, w = g.shape
+rows = [y for y in range(h) if (g[y] > 24).mean() > 0.2]
+cols = [x for x in range(w) if (g[:, x] > 24).mean() > 0.2]
+if rows and cols:
+    print(f"picture covers x {cols[0]}..{cols[-1]} y {rows[0]}..{rows[-1]} of {w}x{h}")
+else:
+    print(f"picture: all black ({w}x{h})")
+PY
+}
 awake() { echo "$1: $(adb shell dumpsys power | grep -E 'mWakefulness=' | tr -d '\r ') head-unit-alive=$(pgrep -c desktop-head-un || true)"; }
 where() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 topResumed | grep -oE "Display #[0-9]+|[a-z.]+/[A-Za-z.]+" | tr '\n' ' '; echo; }
 say "open E.T Tube from Android Auto's own app list"
@@ -133,10 +165,10 @@ adb logcat -c
 oncar() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 "ettube/.MainActivity" | grep -oE "Display #[0-9]+" | grep -qv "#0$"; }
 OK=0
 for n in 1 2 3 4; do
-  car_tap 45 440; sleep 6; shot "t1-launcher-$n"
-  car_tap 496 65; sleep 12
+  tap_img apps-dots || tap_img apps-split; sleep 6; shot "t1-launcher-$n"
+  tap_img ettube-icon 0.75; sleep 12
   if oncar; then OK=1; break; fi
-  car_tap 496 65; sleep 12
+  tap_img ettube-icon 0.75; sleep 12
   if oncar; then OK=1; break; fi
   adb shell am force-stop com.nexapp.ettube
 done
@@ -149,10 +181,10 @@ if [ "$OK" != 1 ]; then
 fi
 adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
 say "Android's one-time note about full screen: press Got it, as the driver would"
-car_tap 615 343; sleep 3; shot t2b-after-got-it
+tap_img got-it 0.75; sleep 3; shot t2b-after-got-it
 say "play the test video on the car screen"
 adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test.html" 2>&1 | tail -2
-sleep 12; shot t3-video; where
+sleep 12; shot t3-video; where; cover t3-video
 say "forty seconds of quiet: does the car screen flicker (a picture every 5 s)"
 for n in 1 2 3 4 5 6 7 8; do sleep 5; shot "t4-quiet-$n"; done
 awake "before power"
@@ -190,6 +222,11 @@ DISPLAY=:99 glxinfo 2>/dev/null | grep -E "OpenGL renderer|direct rendering" | h
 grep -v "ALSA lib" "$L/dhu-out.txt" | tail -20
 adb shell dumpsys display | grep -E "DisplayDeviceInfo\{\"" | cut -c1-120
 adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | head -12
+say "YouTube's own video page on the wide car screen"
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
+adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://m.youtube.com/watch?v=aqz-KE-bpKQ" 2>&1 | tail -1
+sleep 25; shot t9-youtube-page; cover t9-youtube-page; where
+adb logcat -d -s ETTube 2>/dev/null | grep -E "screen |page |full screen" | cut -c32-200 | tail -8
 touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
 say "done ($STAGE)"
 rm -rf /tmp/aa

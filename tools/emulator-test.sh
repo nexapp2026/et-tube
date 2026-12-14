@@ -83,6 +83,47 @@ adb shell input keyevent 26
 sleep 12; awake "phone only, 12s after power"
 jlog 7-phone-only
 
+log "8. update from inside the app (a test file that always says: newer)"
+export UI_DIR="$R"
+UI() { python3 tools/ui.py "$@" | tee -a "$R/steps.txt"; }
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
+adb shell am force-stop $PKG
+adb logcat -c
+BEFORE=$(adb shell dumpsys package $PKG | grep -m1 lastUpdateTime | tr -d '\r ')
+adb shell am start -n $PKG/.MainActivity --es ettube_update_info "https://et-tube.pages.dev/test-update.json" | tee -a "$R/steps.txt"
+sleep 15
+UI dump u1-offer
+UI tap '^עדכן$'
+sleep 6
+UI dump u2-permission
+UI tap 'allow from this source' || UI tap 'allow'
+sleep 2
+adb shell input keyevent 4
+sleep 25
+UI dump u3-confirm
+UI tap '^update$' || UI tap '^install$'
+sleep 25
+UI dump u4-after
+AFTER=$(adb shell dumpsys package $PKG | grep -m1 lastUpdateTime | tr -d '\r ')
+echo "installed before: $BEFORE" | tee -a "$R/steps.txt"
+echo "installed after:  $AFTER" | tee -a "$R/steps.txt"
+[ "$BEFORE" != "$AFTER" ] && echo "UPDATE INSTALLED" | tee -a "$R/steps.txt" || echo "UPDATE NOT INSTALLED" | tee -a "$R/steps.txt"
+jlog 8-update
+
+log "9. Google sign-in page inside the app: does Google accept this app as a browser"
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -n $PKG/.MainActivity -d 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fm.youtube.com%2F'" | tee -a "$R/steps.txt"
+sleep 25
+UI dump g1-signin
+# A made-up address, never a real account: only to reach the step where Google checks the browser.
+UI tap 'email or phone' && sleep 1 && adb shell input text "et.tube.lab.check.$RANDOM@gmail.com"
+sleep 1
+UI tap '^next$'
+sleep 15
+UI dump g2-after-next
+jlog 9-signin
+
 adb logcat -d -t 4000 2>/dev/null | grep -iE "AndroidRuntime|FATAL EXCEPTION|ettube.*(denied|not allowed|SecurityException)" | tail -80 > "$R/problems.txt" || true
 log "done"
 exit 0

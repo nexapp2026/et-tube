@@ -11,7 +11,9 @@ import sys
 import time
 import html
 
-LAB = 'lab'
+import os
+
+LAB = os.environ.get('UI_DIR', 'lab')
 
 
 def sh(*args, binary=False):
