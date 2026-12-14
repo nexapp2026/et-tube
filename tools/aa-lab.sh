@@ -145,20 +145,20 @@ awake "before power"
 ticks() { echo "$1: $(adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c32-140)"; }
 ticks "before power"
 say "power button on the phone, small black screen still on"
-adb shell input keyevent 26
+adb shell input keyevent 223; sleep 1; awake "  1 s after the button"
 for n in 1 2 3 4 5 6; do sleep 3; shot "t5-power-$n"; awake "power +$((n*3))s"; done
 ticks "after power"
 say "two more presses"
-for n in 1 2; do adb shell input keyevent 26; sleep 10; shot "t6-press-$n"; awake "press $n +10s"; ticks "press $n"; done
+for n in 1 2; do adb shell input keyevent 223; sleep 1; awake "  1 s after the button"; sleep 10; shot "t6-press-$n"; awake "press $n +10s"; ticks "press $n"; done
 where
 say "now without the small black screen: long press closes it, then power"
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 3
 adb shell input swipe 540 1700 540 1700 1500; sleep 4; where
-adb shell input keyevent 26
+adb shell input keyevent 223; sleep 1; awake "  1 s after the button"
 for n in 1 2 3 4 5 6; do sleep 5; shot "t7-asleep-$n"; awake "asleep +$((n*5))s"; ticks "asleep +$((n*5))s"; done
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 5; shot t8-awake-again; ticks "awake again"; where
 say "what our app wrote"
-adb logcat -d -s ETTube 2>/dev/null | cut -c32-220 | grep -v "tick" | tail -90
+adb logcat -d -s ETTube 2>/dev/null | cut -c32-220 | grep -v "tick" | tail -120
 echo "video ticks: $(adb logcat -d -s ETTube 2>/dev/null | grep -c tick)"
 adb logcat -d -s ETTube 2>/dev/null | grep tick | cut -c32-200 | tail -4
 say "what Android Auto wrote about our app and about the screen"
