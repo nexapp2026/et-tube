@@ -110,7 +110,7 @@ rm -f /tmp/dhu-stop
     sleep 20
     adb shell "ss -ltn 2>/dev/null | grep -q 5277" || echo "phone side not listening" >> "$OLDPWD/$L/dhu-out.txt"
   done ) &
-for n in 1 2 3 4 5 6 7 8 9 10; do
+for n in 1 2 3 4 5 6; do
   sleep 10
   settle
   UI dump "p9-phone-$n"
@@ -125,20 +125,35 @@ adb shell dumpsys display | grep -E "DisplayDeviceInfo\{\"" | cut -c1-150
 CARD=$(adb shell dumpsys display | grep -E "mDisplayId=|DisplayInfo\{\"" | grep -B1 gearhead | grep -oE "mDisplayId=[0-9]+" | head -1 | cut -d= -f2)
 [ -z "$CARD" ] && CARD=$(adb shell dumpsys activity displays 2>/dev/null | grep -oE "Display #[0-9]+" | grep -v "#0" | head -1 | tr -dc 0-9)
 echo "car display id: ${CARD:-none}"
-car_tap 45 440; sleep 5; desk car-7-launcher
-adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity|ResumedActivity" | head -12
-car_tap 400 300; sleep 1
-DISPLAY=:99 xdotool click 5 click 5 click 5; sleep 3; desk car-8-launcher-scrolled
-DISPLAY=:99 xdotool click 5 click 5 click 5 click 5; sleep 3; desk car-9-launcher-scrolled
-say "does Android Auto list our app"
-adb logcat -d 2>/dev/null | grep -iE "ettube" | grep -vE "AccessibilityNodeInfoDumper|uiautomator" | cut -c32-260 | awk '!seen[$0]++' | tail -25
-say "open our app on the car display directly"
-if [ -n "${CARD:-}" ]; then
-  adb shell am start --display "$CARD" -n com.nexapp.ettube/.MainActivity 2>&1 | tail -3
-  sleep 12; desk car-10-app; UI dump p11-phone-with-app
-  adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity|ResumedActivity" | head -12
-  adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -30
-fi
+shot() { DISPLAY=:99 import -window root -crop 800x480+560+300 +repage "$L/$1.png" 2>/dev/null || true; }
+awake() { echo "$1: $(adb shell dumpsys power | grep -E 'mWakefulness=' | tr -d '\r ') head-unit-alive=$(pgrep -c desktop-head-un || true)"; }
+where() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 topResumed | grep -oE "Display #[0-9]+|[a-z.]+/[A-Za-z.]+" | tr '\n' ' '; echo; }
+car_tap 45 440; sleep 6; shot t1-launcher
+say "open E.T Tube from Android Auto's own app list"
+adb logcat -c
+car_tap 496 65; sleep 15; shot t2-app-opened; UI dump t2-phone
+where
+adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
+say "play the test video on the car screen"
+adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test.html" 2>&1 | tail -2
+sleep 12; shot t3-video; where
+say "one minute of quiet: does the car screen flicker (a picture every 5 s)"
+for n in 1 2 3 4 5 6 7 8; do sleep 5; shot "t4-quiet-$n"; done
+awake "before power"
+say "power button on the phone"
+adb shell input keyevent 26
+for n in 1 2 3 4 5 6; do sleep 3; shot "t5-power-$n"; awake "power +$((n*3))s"; done
+UI dump t5-phone
+say "three more presses"
+for n in 1 2 3; do adb shell input keyevent 26; sleep 8; shot "t6-press-$n"; awake "press $n +8s"; done
+where
+say "what our app wrote"
+adb logcat -d -s ETTube 2>/dev/null | cut -c32-220 | grep -v "tick" | tail -70
+echo "video ticks: $(adb logcat -d -s ETTube 2>/dev/null | grep -c tick)"
+adb logcat -d -s ETTube 2>/dev/null | grep tick | cut -c32-200 | tail -4
+say "what Android Auto wrote about our app and about the screen"
+adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|focus|video|PROJECTION|disconnect|screen|power|lock|ParkedApp|parked|launch" | cut -c32-240 | awk '!seen[$0]++' | tail -60
+adb logcat -d 2>/dev/null | grep -E "FATAL EXCEPTION|ANR in|has died" | cut -c32-200 | tail -12
 
 say "what the phone says about the connection"
 adb shell cmd statusbar expand-notifications; sleep 2; UI dump p10-notifications; adb shell cmd statusbar collapse
