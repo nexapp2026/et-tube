@@ -128,11 +128,25 @@ echo "car display id: ${CARD:-none}"
 shot() { DISPLAY=:99 import -window root -crop 800x480+560+300 +repage "$L/$1.png" 2>/dev/null || true; }
 awake() { echo "$1: $(adb shell dumpsys power | grep -E 'mWakefulness=' | tr -d '\r ') head-unit-alive=$(pgrep -c desktop-head-un || true)"; }
 where() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 topResumed | grep -oE "Display #[0-9]+|[a-z.]+/[A-Za-z.]+" | tr '\n' ' '; echo; }
-car_tap 45 440; sleep 6; shot t1-launcher
 say "open E.T Tube from Android Auto's own app list"
 adb logcat -c
-car_tap 496 65; sleep 15; shot t2-app-opened; UI dump t2-phone
+oncar() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 "ettube/.MainActivity" | grep -oE "Display #[0-9]+" | grep -qv "#0$"; }
+OK=0
+for n in 1 2 3 4; do
+  car_tap 45 440; sleep 6; shot "t1-launcher-$n"
+  car_tap 496 65; sleep 12
+  if oncar; then OK=1; break; fi
+  car_tap 496 65; sleep 12
+  if oncar; then OK=1; break; fi
+  adb shell am force-stop com.nexapp.ettube
+done
+shot t2-app-opened; UI dump t2-phone
 where
+if [ "$OK" != 1 ]; then
+  say "E.T Tube did not open on the car screen: stopping here, nothing below would mean anything"
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  exit 0
+fi
 adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
 say "Android's one-time note about full screen: press Got it, as the driver would"
 car_tap 615 343; sleep 3; shot t2b-after-got-it
