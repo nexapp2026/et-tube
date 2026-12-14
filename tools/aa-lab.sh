@@ -134,21 +134,31 @@ adb logcat -c
 car_tap 496 65; sleep 15; shot t2-app-opened; UI dump t2-phone
 where
 adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
+say "Android's one-time note about full screen: press Got it, as the driver would"
+car_tap 615 343; sleep 3; shot t2b-after-got-it
 say "play the test video on the car screen"
 adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test.html" 2>&1 | tail -2
 sleep 12; shot t3-video; where
-say "one minute of quiet: does the car screen flicker (a picture every 5 s)"
+say "forty seconds of quiet: does the car screen flicker (a picture every 5 s)"
 for n in 1 2 3 4 5 6 7 8; do sleep 5; shot "t4-quiet-$n"; done
 awake "before power"
-say "power button on the phone"
+ticks() { echo "$1: $(adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c32-140)"; }
+ticks "before power"
+say "power button on the phone, small black screen still on"
 adb shell input keyevent 26
 for n in 1 2 3 4 5 6; do sleep 3; shot "t5-power-$n"; awake "power +$((n*3))s"; done
-UI dump t5-phone
-say "three more presses"
-for n in 1 2 3; do adb shell input keyevent 26; sleep 8; shot "t6-press-$n"; awake "press $n +8s"; done
+ticks "after power"
+say "two more presses"
+for n in 1 2; do adb shell input keyevent 26; sleep 10; shot "t6-press-$n"; awake "press $n +10s"; ticks "press $n"; done
 where
+say "now without the small black screen: long press closes it, then power"
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 3
+adb shell input swipe 540 1700 540 1700 1500; sleep 4; where
+adb shell input keyevent 26
+for n in 1 2 3 4 5 6; do sleep 5; shot "t7-asleep-$n"; awake "asleep +$((n*5))s"; ticks "asleep +$((n*5))s"; done
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 5; shot t8-awake-again; ticks "awake again"; where
 say "what our app wrote"
-adb logcat -d -s ETTube 2>/dev/null | cut -c32-220 | grep -v "tick" | tail -70
+adb logcat -d -s ETTube 2>/dev/null | cut -c32-220 | grep -v "tick" | tail -90
 echo "video ticks: $(adb logcat -d -s ETTube 2>/dev/null | grep -c tick)"
 adb logcat -d -s ETTube 2>/dev/null | grep tick | cut -c32-200 | tail -4
 say "what Android Auto wrote about our app and about the screen"

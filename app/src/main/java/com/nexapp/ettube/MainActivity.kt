@@ -438,6 +438,8 @@ class MainActivity : Activity() {
         dimLaunches = 0
         wakeUps = 0
         Journal.add("onNewIntent ${state()}")
+        // Opened again with a page address (the automatic tests do this): show that page.
+        if (intent.dataString != null) web.loadUrl(startUrl(intent))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
