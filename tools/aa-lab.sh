@@ -79,9 +79,9 @@ for p in $(adb shell dumpsys package $GH | grep -oE "android\.permission\.[A-Z_]
   adb shell pm grant $GH "$p" >/dev/null 2>&1 || true
 done
 for c in $(adb shell cmd package query-services --brief -a android.service.notification.NotificationListenerService 2>/dev/null | grep "$GH/" | tr -d '\r '); do
-  echo "notification access: $c"; adb shell cmd notification allow_listener "$c" 2>&1 | tail -1
+  echo "notification access: $c"; adb shell "cmd notification allow_listener '$c'" 2>&1 | tail -1
 done
-adb shell settings get secure enabled_notification_listeners | cut -c1-200
+adb shell settings get secure enabled_notification_listeners | tr ":" "\n" | grep -c gearhead | sed "s/^/android auto listeners enabled: /"
 
 say "desktop head unit"
 DHU=$(find dhu -name desktop-head-unit -type f | head -1)
@@ -101,10 +101,12 @@ fi
 # A pipe that stays open keeps it alive, and lets this script type commands to it.
 rm -f /tmp/dhu-in; mkfifo /tmp/dhu-in; ( sleep 100000 > /tmp/dhu-in ) &
 # If the link drops (first-run screens restart Android Auto), start the head unit again, as replugging the cable would.
-( cd "$(dirname "$DHU")" && for k in 1 2 3 4 5; do
+rm -f /tmp/dhu-stop
+( cd "$(dirname "$DHU")" && for k in 1 2 3 4 5; do [ -f /tmp/dhu-stop ] && break
     echo "--- head unit start $k at $(date +%T)" >> "$OLDPWD/$L/dhu-out.txt"
     DISPLAY=:99 stdbuf -oL -eL ./desktop-head-unit < /tmp/dhu-in 2>&1 | grep -v "ALSA lib" >> "$OLDPWD/$L/dhu-out.txt"
     echo "--- head unit stopped at $(date +%T)" >> "$OLDPWD/$L/dhu-out.txt"
+    [ -f /tmp/dhu-stop ] && break
     sleep 20
     adb shell "ss -ltn 2>/dev/null | grep -q 5277" || echo "phone side not listening" >> "$OLDPWD/$L/dhu-out.txt"
   done ) &
@@ -149,7 +151,7 @@ DISPLAY=:99 glxinfo 2>/dev/null | grep -E "OpenGL renderer|direct rendering" | h
 grep -v "ALSA lib" "$L/dhu-out.txt" | tail -20
 adb shell dumpsys display | grep -E "DisplayDeviceInfo\{\"" | cut -c1-120
 adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | head -12
-pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
 say "done ($STAGE)"
 rm -rf /tmp/aa
 exit 0
