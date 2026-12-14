@@ -100,14 +100,24 @@ fi
 # The head unit reads typed commands; with nobody typing it reads "end of input" and quits.
 # A pipe that stays open keeps it alive, and lets this script type commands to it.
 rm -f /tmp/dhu-in; mkfifo /tmp/dhu-in; ( sleep 100000 > /tmp/dhu-in ) &
-( cd "$(dirname "$DHU")" && DISPLAY=:99 stdbuf -oL -eL ./desktop-head-unit < /tmp/dhu-in > "$OLDPWD/$L/dhu-out.txt" 2>&1; echo "head unit exited with code $?" >> "$OLDPWD/$L/dhu-out.txt" ) &
-for n in 1 2 3 4 5 6; do
-  sleep 12
+# If the link drops (first-run screens restart Android Auto), start the head unit again, as replugging the cable would.
+( cd "$(dirname "$DHU")" && for k in 1 2 3 4 5; do
+    echo "--- head unit start $k at $(date +%T)" >> "$OLDPWD/$L/dhu-out.txt"
+    DISPLAY=:99 stdbuf -oL -eL ./desktop-head-unit < /tmp/dhu-in 2>&1 | grep -v "ALSA lib" >> "$OLDPWD/$L/dhu-out.txt"
+    echo "--- head unit stopped at $(date +%T)" >> "$OLDPWD/$L/dhu-out.txt"
+    sleep 20
+    adb shell "ss -ltn 2>/dev/null | grep -q 5277" || echo "phone side not listening" >> "$OLDPWD/$L/dhu-out.txt"
+  done ) &
+for n in 1 2 3 4 5 6 7 8 9 10; do
+  sleep 10
   settle
   UI dump "p9-phone-$n"
   desk "car-$n"
-  answer 3
+  echo "round $n: head unit alive=$(pgrep -c desktop-head-un || true) top=$(adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -oE '[a-zA-Z.]+/[A-Za-z.$]+' | head -1)"
+  answer 1
 done
+say "did anything die"
+adb logcat -d 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime: |has died|lowmemorykiller|lmkd.*[Kk]ill|Killing [0-9]+:com.google.android.projection" | cut -c32-260 | awk '!seen[$0]++' | tail -30
 say "car screen: look around"
 adb shell dumpsys display | grep -E "DisplayDeviceInfo\{\"" | cut -c1-150
 CARD=$(adb shell dumpsys display | grep -E "mDisplayId=|DisplayInfo\{\"" | grep -B1 gearhead | grep -oE "mDisplayId=[0-9]+" | head -1 | cut -d= -f2)
