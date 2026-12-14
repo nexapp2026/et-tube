@@ -17,6 +17,14 @@ answer() {
     sleep 2.5
   done
 }
+# Tap on the car screen: x y are in car-screen pixels (the head unit window sits inside the virtual desktop).
+car_tap() {
+  local g; g=$(DISPLAY=:99 xwininfo -root -tree 2>/dev/null | grep "Desktop Head Unit" | grep -oE "[0-9]+x[0-9]+\+[0-9]+\+[0-9]+" | head -1)
+  [ -z "$g" ] && { echo "no car window"; return 1; }
+  local ox oy; ox=$(echo "$g" | cut -d+ -f2); oy=$(echo "$g" | cut -d+ -f3)
+  DISPLAY=:99 xdotool mousemove $((ox+$1)) $((oy+$2)) click 1
+  echo "car tap $1 $2 (window $g)"
+}
 desk() { DISPLAY=:99 import -window root "$L/$1.png" 2>/dev/null || true; }
 # A slow emulated phone often shows "isn't responding": tell it to wait, as a person would.
 settle() { local i; for i in 1 2 3; do UI tap '^wait$' >/dev/null && sleep 6 || break; done; }
@@ -66,6 +74,15 @@ UI tap 'more options'; sleep 2
 UI tap 'head unit server'; sleep 4; answer 3; UI dump p8-server
 adb shell "ss -ltn 2>/dev/null | grep 5277 || netstat -ltn 2>/dev/null | grep 5277"
 
+say "permissions Android Auto asks for on first run (granted here so the car screen can start)"
+for p in $(adb shell dumpsys package $GH | grep -oE "android\.permission\.[A-Z_]+" | sort -u); do
+  adb shell pm grant $GH "$p" >/dev/null 2>&1 || true
+done
+for c in $(adb shell cmd package query-services --brief -a android.service.notification.NotificationListenerService 2>/dev/null | grep "$GH/" | tr -d '\r '); do
+  echo "notification access: $c"; adb shell cmd notification allow_listener "$c" 2>&1 | tail -1
+done
+adb shell settings get secure enabled_notification_listeners | cut -c1-200
+
 say "desktop head unit"
 DHU=$(find dhu -name desktop-head-unit -type f | head -1)
 Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 &
@@ -91,6 +108,26 @@ for n in 1 2 3 4 5 6; do
   desk "car-$n"
   answer 3
 done
+say "car screen: look around"
+adb shell dumpsys display | grep -E "DisplayDeviceInfo\{\"" | cut -c1-150
+CARD=$(adb shell dumpsys display | grep -E "mDisplayId=|DisplayInfo\{\"" | grep -B1 gearhead | grep -oE "mDisplayId=[0-9]+" | head -1 | cut -d= -f2)
+[ -z "$CARD" ] && CARD=$(adb shell dumpsys activity displays 2>/dev/null | grep -oE "Display #[0-9]+" | grep -v "#0" | head -1 | tr -dc 0-9)
+echo "car display id: ${CARD:-none}"
+car_tap 45 440; sleep 5; desk car-7-launcher
+adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity|ResumedActivity" | head -12
+car_tap 400 300; sleep 1
+DISPLAY=:99 xdotool click 5 click 5 click 5; sleep 3; desk car-8-launcher-scrolled
+DISPLAY=:99 xdotool click 5 click 5 click 5 click 5; sleep 3; desk car-9-launcher-scrolled
+say "does Android Auto list our app"
+adb logcat -d 2>/dev/null | grep -iE "ettube" | grep -vE "AccessibilityNodeInfoDumper|uiautomator" | cut -c32-260 | awk '!seen[$0]++' | tail -25
+say "open our app on the car display directly"
+if [ -n "${CARD:-}" ]; then
+  adb shell am start --display "$CARD" -n com.nexapp.ettube/.MainActivity 2>&1 | tail -3
+  sleep 12; desk car-10-app; UI dump p11-phone-with-app
+  adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity|ResumedActivity" | head -12
+  adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -30
+fi
+
 say "what the phone says about the connection"
 adb shell cmd statusbar expand-notifications; sleep 2; UI dump p10-notifications; adb shell cmd statusbar collapse
 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR|GH_|CAR_)[A-Za-z_.]*[ ]*:" | cut -c32-230 | awk '!seen[$0]++' | tail -90 > "$L/aa-logcat.txt"
@@ -102,6 +139,7 @@ DISPLAY=:99 glxinfo 2>/dev/null | grep -E "OpenGL renderer|direct rendering" | h
 grep -v "ALSA lib" "$L/dhu-out.txt" | tail -20
 adb shell dumpsys display | grep -E "DisplayDeviceInfo\{\"" | cut -c1-120
 adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | head -12
+pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
 say "done ($STAGE)"
 rm -rf /tmp/aa
 exit 0
