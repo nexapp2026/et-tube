@@ -22,6 +22,10 @@ object Journal {
 
     private val lines = ArrayList<String>()
     @Volatile private var sending = false
+
+    /** The free storage behind the journal allows few writes a day: one batch a minute at most. */
+    private const val MIN_GAP_MS = 60_000L
+    @Volatile private var lastSent = 0L
     private var installId: String? = null
 
     fun add(event: String) {
@@ -46,12 +50,15 @@ object Journal {
     /** Sends what has been collected. Lines are only dropped once the server has taken them. */
     fun flush(context: Context) {
         if (sending) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastSent != 0L && now - lastSent < MIN_GAP_MS) return
         val batch: List<String>
         synchronized(lines) {
             if (lines.isEmpty()) return
             batch = ArrayList(lines)
         }
         sending = true
+        lastSent = now
         val app = context.applicationContext
         thread {
             try {
