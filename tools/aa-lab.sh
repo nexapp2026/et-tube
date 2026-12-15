@@ -236,9 +236,11 @@ ticks "after three minutes"
 
 say "STABILITY 2: back to Android Auto's own screen and into the app again, three times"
 for r in 1 2 3; do
-  tap_img apps-dots || tap_img apps-split; sleep 15; shot "s3-left-$r"; ticks "round $r, away"
+  # The app fills the whole car screen, so Android Auto's bar is hidden: the car's own Home key leaves it.
+  echo "keycode home" > /tmp/dhu-in; sleep 15; shot "s3-left-$r"; where; ticks "round $r, away"
   echo "round $r away: processes [$(ghp)] starts=$(starts) displays=$(ndisp)"
-  tap_img ettube-icon 0.75; sleep 12; shot "s3-back-$r"; where
+  tap_img ettube-icon 0.75 || { tap_img apps-dots || tap_img apps-split; sleep 5; shot "s3-apps-$r"; tap_img ettube-icon 0.75; }
+  sleep 12; shot "s3-back-$r"; where; ticks "round $r, back"
   echo "round $r back: processes [$(ghp)] starts=$(starts) displays=$(ndisp)"
 done
 adb logcat -d -s ETTube 2>/dev/null | cut -c32-170 | grep -E "left the|back on|sound|onStop|onStart|dim|woke|config|removed|moved" | tail -40

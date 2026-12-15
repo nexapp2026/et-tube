@@ -256,14 +256,22 @@ class MainActivity : Activity() {
         override fun onDisplayChanged(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {
             if (displayId == Display.DEFAULT_DISPLAY || !wasOnCar) return
-            // The car screen is gone: the car was disconnected. Everything stops.
-            Journal.add("car screen removed: sound off")
+            // Android Auto opens and closes other small screens of its own all the time (one per
+            // app). Only the screen this app was really shown on counts as "the car is gone".
+            if (displayId != carDisplay) {
+                Journal.add("another screen removed ($displayId), ours is $carDisplay: nothing to do")
+                return
+            }
+            Journal.add("car screen removed ($displayId): sound off")
             stopSound()
         }
     }
 
     /** True when the app was last shown on the car screen. */
     private var wasOnCar = false
+
+    /** The number of the car screen the app was last shown on (-1: never on a car screen). */
+    private var carDisplay = -1
 
     /** Paused for ten minutes with nobody looking: the background sound is let go completely. */
     private val idleStop = Runnable {
@@ -772,6 +780,7 @@ class MainActivity : Activity() {
         }
         soundOnly = false
         wasOnCar = onCarSession
+        if (onCarSession) carDisplay = displayId()
         // The page is never told that its window got hidden, so its sound can go on in the background.
         web.keepVisible = true
         // Six hours at most, so a forgotten session can never drain the battery for days.
