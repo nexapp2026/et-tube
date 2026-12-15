@@ -147,7 +147,7 @@ function play(c) {
 // The list.
 var FILTERS = [['הכול', function () { return true; }], ['עברית', function (c) { return c.lang === 'he'; }],
                ['Français', function (c) { return c.lang === 'fr'; }], ['חדשות', function (c) { return c.group === 'news'; }],
-               ['ספורט', function (c) { return c.group === 'sport'; }], ['רדיו', function (c) { return c.group === 'radio'; }]];
+               ['ספורט', function (c) { return c.group === 'sport'; }]];
 var grid = document.getElementById('grid'), pills = document.getElementById('pills');
 function card(c) {
   var b = document.createElement('button');

@@ -25,10 +25,7 @@ var CHANNELS = {
     ["L'Équipe", 'Sport', '#d00000', 'hls', 'https://dq37unyetkpcz.cloudfront.net' + CF + 'cc-m04j89j7k5gtp/LEquipe_FR.m3u8'],
     ['RMC Story', 'Séries', '#f77f00', 'hls', 'https://d15aro46bnpfm8.cloudfront.net' + CF + 'cc-fqkqiax1078up/RMC_Story_FR.m3u8'],
     ['RMC Découverte', 'Documentaires', '#f77f00', 'hls', 'https://d16zzycxcd0m0r.cloudfront.net' + CF + 'cc-hixvx5kymecr9/RMC_Decouverte_FR.m3u8'],
-    ['RMC Life', 'Divertissement', '#f77f00', 'hls', 'https://d3dcdjv6dx07iz.cloudfront.net' + CF + 'cc-eaaww2dyp3iih/RMC_Life_FR.m3u8'],
-    ['RFI', 'Radio', '#c1121f', 'yt', 'RFI_Fr'],
-    ['France Inter', 'Radio', '#e5383b', 'yt', 'FranceInter'],
-    ['Sud Radio', 'Radio', '#7209b7', 'dm', 'x8jqxru']
+    ['RMC Life', 'Divertissement', '#f77f00', 'hls', 'https://d3dcdjv6dx07iz.cloudfront.net' + CF + 'cc-eaaww2dyp3iih/RMC_Life_FR.m3u8']
   ]
 };
 // The channel's own logo, and the plate behind it ('d' = dark plate, for a white logo).
@@ -36,12 +33,11 @@ var LOGO = {
   'כאן 11': 'kan11.png', 'ערוץ 13': 'ch13.png', 'ערוץ 14': 'ch14.png', 'i24NEWS': 'i24.png', 'ערוץ הכנסת': 'knesset.png',
   '13 קומדיה': 'ch13.png', 'ערוץ הריאליטי': 'reality.png', 'הידברות': 'hidabroot.png',
   'CNEWS': 'cnews.png', 'CNEWS Prime': 'cnews.png', 'France 24': 'france24.png', 'franceinfo': 'franceinfo.png', 'BFM2': 'bfm2.webp', 'Sport en France': 'sportenfrance.png',
-  'Euronews': 'euronews.png', 'LCP': 'lcp.png', "L'Équipe": 'lequipe.png', 'RMC Life': 'rmclife.jpg', 'RFI': 'rfi.svg',
-  'France Inter': 'franceinter.png', 'Sud Radio': 'sudradio.png'
+  'Euronews': 'euronews.png', 'LCP': 'lcp.png', "L'Équipe": 'lequipe.png', 'RMC Life': 'rmclife.jpg',
 };
 var DARK = { 'ערוץ הריאליטי': 1 };
 // What each filter button shows.
-var KIND = { 'חדשות': 'news', 'Info': 'news', 'Sport': 'sport', 'Radio': 'radio' };
+var KIND = { 'חדשות': 'news', 'Info': 'news', 'Sport': 'sport' };
 var ALL = [];
 ['he', 'fr'].forEach(function (lang) {
   CHANNELS[lang].forEach(function (c) { ALL.push({ name: c[0], tag: c[1], color: c[2], kind: c[3], src: c[4], lang: lang, group: KIND[c[1]] || '' }); });
