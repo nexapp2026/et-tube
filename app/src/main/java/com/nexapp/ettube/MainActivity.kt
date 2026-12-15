@@ -234,6 +234,16 @@ class MainActivity : Activity() {
         )
     }
 
+    /** A while after leaving the screen: is the sound really still on? The journal and the buttons are told. */
+    private val checkSound = Runnable {
+        if (soundOnly) web.evaluateJavascript(
+            "(function(){var v=document.querySelector('video');return v?(v.paused?'paused':'playing'):'none'})()"
+        ) { answer ->
+            Journal.add("sound in the background: $answer")
+            if (soundOnly && !answer.contains("playing") && !answer.contains("none")) setPlayback(false)
+        }
+    }
+
     private val displays = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayChanged(displayId: Int) {}
@@ -282,6 +292,8 @@ class MainActivity : Activity() {
         fun ev(text: String) {
             // The media buttons need to know whether something is playing.
             if (text.startsWith("js video play")) handler.post { setPlayback(true) }
+            // A pause that comes because the picture got hidden is not the owner's: it does not count.
+            else if (text.startsWith("js video pause") && text.contains("real=hidden")) Unit
             else if (text.startsWith("js video pause") || text.startsWith("js video ended")) handler.post { setPlayback(false) }
             Journal.add(if (text.length > 120) text.substring(0, 120) else text)
         }
@@ -720,6 +732,7 @@ class MainActivity : Activity() {
         onCarSession = displayId() != Display.DEFAULT_DISPLAY
         handler.removeCallbacks(closeDim)
         handler.removeCallbacks(keepSound)
+        handler.removeCallbacks(checkSound)
         if (soundOnly) Journal.add("back on screen: picture again")
         soundOnly = false
         // The app came back on the phone itself after the car: the sound in the background ends.
@@ -775,6 +788,7 @@ class MainActivity : Activity() {
             // If the player stopped itself because its picture is hidden, it is started again.
             handler.postDelayed(keepSound, 1500)
             handler.postDelayed(keepSound, 5000)
+            handler.postDelayed(checkSound, 9000)
         } else if (phoneScreenOn || onPhone) {
             /*
              * Stopped with the phone's screen on: the app really left the screen (the car started

@@ -149,6 +149,14 @@ window.etLive = function (cmd) {
   if (cmd === 'play') node.play().catch(function () {});
   if (cmd === 'pause') node.pause();
 };
+// live.html?play=NAME opens that channel at once (the automatic tests use it).
+(function () {
+  var want = (location.search.match(/[?&]play=([^&]+)/) || [])[1];
+  if (!want) return;
+  want = decodeURIComponent(want);
+  var c = ZAP.filter(function (x) { return x[0] === want; })[0];
+  if (c) { history.pushState({ playing: 1 }, ''); play(c); }
+})();
 document.getElementById('back').addEventListener('click', function () { history.back(); });
 window.addEventListener('popstate', stop);
 </script>

@@ -93,8 +93,9 @@ log "7a. another app takes the car screen (the navigation): the sound must go on
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
 adb shell am force-stop $PKG
 adb logcat -c
-adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://et-tube.pages.dev/test.html" | tee -a "$R/steps.txt"
-sleep 25
+# A real channel with sound: a silent video is always paused by the system once hidden.
+adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" | tee -a "$R/steps.txt"
+sleep 35
 acts 7a-before
 adb shell am start --display "$CAR" -n com.android.settings/.Settings 2>&1 | tail -2 | tee -a "$R/steps.txt"
 sleep 4
@@ -104,7 +105,9 @@ shot 7a-other-app; acts 7a-other-app
 adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground|foregroundId" | head -4 | tee -a "$R/steps.txt"
 echo "pause then play with the media button, in the background" | tee -a "$R/steps.txt"
 adb shell input keyevent 127; sleep 8
-adb shell input keyevent 126; sleep 22
+adb shell input keyevent 126; sleep 12
+echo "next channel with the media button, in the background" | tee -a "$R/steps.txt"
+adb shell input keyevent 87; sleep 25
 echo "back to the app on the car screen" | tee -a "$R/steps.txt"
 adb shell am start --display "$CAR" -n $PKG/.MainActivity | tee -a "$R/steps.txt"
 sleep 12; shot 7a-back; acts 7a-back
