@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/style.css">
 <style>
   header.top img { width: 50px; height: 50px; border-radius: 14px; display: block; }
-  .hero { margin-top: 16px; display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; }
+  .hero { margin-top: 16px; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 14px; }
   .big { position: relative; height: 46vh; min-height: 170px; max-height: 330px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
          background-size: cover; background-position: center; color: #fff; text-decoration: none;
          display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
@@ -27,10 +27,10 @@
   #fav img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
   /* A phone held upright: the big card first, the two others under it. */
   @media (max-aspect-ratio: 1/1) {
-    .hero { grid-template-columns: 1fr 1fr; }
-    .hero .big:first-child { grid-column: 1 / 3; height: 30vh; }
-    .hero .big { height: 17vh; min-height: 120px; }
-    .hero .big:not(:first-child) b { font-size: 19px; } .hero .big:not(:first-child) span { font-size: 12px; }
+    .hero { grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .hero .big:first-child { grid-column: 1 / 4; height: 28vh; }
+    .hero .big { height: 16vh; min-height: 112px; padding: 10px; }
+    .hero .big:not(:first-child) b { font-size: 17px; } .hero .big:not(:first-child) span { display: none; }
     #fav { grid-template-columns: repeat(3, 1fr); }
   }
 </style>
@@ -44,6 +44,7 @@
   <a class="big" id="cont" href="https://m.youtube.com/" style="background-image:url(/img/continue.jpg)">
     <div class="go"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></div>
     <b>להמשיך מאיפה שעצרת</b><span id="contsub">YouTube, בלי פרסומות</span></a>
+  <a class="big" href="https://m.youtube.com/feed/library" style="background-image:url(/img/library.jpg)"><b>הספרייה שלי</b><span>הרשימות והסרטונים שבחשבון שלך</span></a>
   <a class="big" href="/live.html" style="background-image:url(/img/live.jpg)"><b>שידור חי</b><span id="n"></span></a>
   <a class="big" href="https://m.youtube.com/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ" style="background-image:url(/img/music.jpg)"><b>מוזיקה</b><span>שירים ורשימות השמעה</span></a>
 </div>

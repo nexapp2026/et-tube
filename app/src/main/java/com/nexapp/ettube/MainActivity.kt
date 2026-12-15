@@ -61,6 +61,8 @@ class MainActivity : Activity() {
     private val home = "https://et-tube.pages.dev/home.html"
     private val tube = "https://m.youtube.com/"
     private val music = "https://m.youtube.com/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"
+    /** The owner's own YouTube: playlists, history, saved videos (shown once signed in). */
+    private val library = "https://m.youtube.com/feed/library"
     private val live = "https://et-tube.pages.dev/live.html"
 
     /** Advertising servers: nothing is ever loaded from them. */
@@ -700,9 +702,9 @@ class MainActivity : Activity() {
      * along the bottom on a phone held upright. Black with the gold of the logo.
      */
     private fun buildSwitch() {
-        val names = listOf("בית", "YouTube", "שידור חי", "מוזיקה")
-        val icons = listOf(R.drawable.ic_home, R.drawable.ic_tube, R.drawable.ic_live, R.drawable.ic_music)
-        val urls = listOf(home, tube, live, music)
+        val names = listOf("בית", "YouTube", "הספרייה", "שידור חי", "מוזיקה")
+        val icons = listOf(R.drawable.ic_home, R.drawable.ic_tube, R.drawable.ic_library, R.drawable.ic_live, R.drawable.ic_music)
+        val urls = listOf(home, tube, library, live, music)
         navBar = LinearLayout(this).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
@@ -718,7 +720,7 @@ class MainActivity : Activity() {
                 setPadding(0, dp(7), 0, dp(5))
                 setOnClickListener {
                     Journal.add("switch to ${android.net.Uri.parse(urls[i]).host} menu=$i")
-                    musicChosen = i == 3
+                    musicChosen = i == 4
                     if (fullView != null) leaveFullScreen()
                     web.loadUrl(urls[i])
                 }
@@ -747,9 +749,9 @@ class MainActivity : Activity() {
         for (t in navTabs) {
             t.textSize = if (side) 12f else 11f
             t.layoutParams = if (side) {
-                LinearLayout.LayoutParams(dp(74), dp(68)).apply { topMargin = dp(5); bottomMargin = dp(5) }
+                LinearLayout.LayoutParams(dp(76), dp(66)).apply { topMargin = dp(4); bottomMargin = dp(4) }
             } else {
-                LinearLayout.LayoutParams(0, dp(50), 1f).apply { leftMargin = dp(6); rightMargin = dp(6) }
+                LinearLayout.LayoutParams(0, dp(50), 1f).apply { leftMargin = dp(3); rightMargin = dp(3) }
             }
         }
         (web.layoutParams as FrameLayout.LayoutParams).apply {
@@ -764,12 +766,15 @@ class MainActivity : Activity() {
         if (url != null) {
             if (url.startsWith("https://et-tube.pages.dev/")) musicChosen = false
             else if (url.startsWith(music)) musicChosen = true
+            else if (url.contains("/feed/")) musicChosen = false
         }
         val on = when {
             url == null -> 1
-            url.startsWith("https://et-tube.pages.dev/live") -> 2
+            url.startsWith("https://et-tube.pages.dev/live") -> 3
             url.startsWith("https://et-tube.pages.dev/") -> 0
-            musicChosen -> 3
+            url.contains("/feed/library") || url.contains("/feed/you") || url.contains("/feed/playlists") ||
+                url.contains("/feed/history") || url.contains("/playlist?list=") -> 2
+            musicChosen -> 4
             else -> 1
         }
         navTabs.forEachIndexed { i, v ->

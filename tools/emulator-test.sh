@@ -182,6 +182,7 @@ UI tap 'Euronews'
 sleep 25; shot l6-euronews
 adb shell input keyevent 4; sleep 2
 UI tapclass '^מוזיקה$' TextView; sleep 12; shot l6b-music
+UI tapclass '^הספרייה$' TextView; sleep 12; shot l6d-library
 UI tapclass '^בית$' TextView; sleep 8; shot l6c-home
 UI tapclass '^YouTube$' TextView
 sleep 12
