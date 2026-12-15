@@ -11,6 +11,10 @@ import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -18,6 +22,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.Display
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -26,15 +31,19 @@ import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 /**
- * One screen: YouTube's own mobile site in a WebView.
+ * One screen, two parts: YouTube's own mobile site, and the live channels page. A small switch at the
+ * top of the screen goes from one to the other.
  *
  * The app exists to be shown on the car screen by Android Auto while the car is parked. Android Auto
  * closes parked apps by itself when the car moves.
@@ -48,6 +57,12 @@ class MainActivity : Activity() {
     }
 
     private val home = "https://m.youtube.com/"
+    private val live = "https://et-tube.pages.dev/live.html"
+
+    /** Advertising servers: nothing is ever loaded from them. */
+    private val adHosts = listOf(
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com"
+    )
 
     /*
      * A car screen is far wider than a video. Left alone, the site draws the player taller than the
@@ -70,6 +85,9 @@ class MainActivity : Activity() {
         #player-container-id:fullscreen video.html5-main-video {
           position: fixed !important; left: 0 !important; top: 0 !important;
           width: 100vw !important; height: 100vh !important; object-fit: cover !important; }
+        ytm-promoted-video-renderer, ytm-promoted-sparkles-web-renderer, ytm-promoted-sparkles-text-search-renderer,
+        ytm-companion-slot, ytm-companion-ad-renderer, ad-slot-renderer, ytm-ad-slot-renderer,
+        .ytp-ad-overlay-container, .ytp-ad-message-container, #player-ads { display: none !important; }
     """.trimIndent()
 
     /*
@@ -101,6 +119,65 @@ class MainActivity : Activity() {
               say('js video ' + n + ' t=' + Math.round(v.currentTime) + ' real=' + realState());
             }, true);
           });
+          if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+            /* No advertising on YouTube: the list of ads is taken out of what the site receives,
+               and an ad that still starts is jumped to its end at once. */
+            var keys = ['adPlacements','playerAds','adSlots','adBreakHeartbeatParams'];
+            var prune = function(o){
+              try {
+                if (o && typeof o === 'object') {
+                  keys.forEach(function(k){ if (k in o) delete o[k]; });
+                  if (o.playerResponse && typeof o.playerResponse === 'object')
+                    keys.forEach(function(k){ if (k in o.playerResponse) delete o.playerResponse[k]; });
+                }
+              } catch(e){}
+              return o;
+            };
+            try { var jp = JSON.parse; JSON.parse = function(){ return prune(jp.apply(this, arguments)); }; } catch(e){}
+            try { var rj = Response.prototype.json;
+                  Response.prototype.json = function(){ return rj.apply(this, arguments).then(prune); }; } catch(e){}
+            try { var first;
+                  Object.defineProperty(window, 'ytInitialPlayerResponse', {
+                    get: function(){ return first; }, set: function(v){ first = prune(v); }, configurable: true }); } catch(e){}
+            var lastAd = 0;
+            setInterval(function(){
+              try {
+                var p = document.querySelector('.ad-showing, .ad-interrupting'); if (!p) return;
+                var b = document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern');
+                if (b) b.click();
+                var v = p.querySelector('video') || document.querySelector('video');
+                if (v && isFinite(v.duration) && v.duration > 0 && v.currentTime < v.duration - 0.3) {
+                  v.muted = true; v.currentTime = v.duration;
+                }
+                if (Date.now() - lastAd > 5000) { lastAd = Date.now(); say('js ad skipped'); }
+              } catch(e){}
+            }, 300);
+          }
+          /* Media buttons (steering wheel, headset): next and previous song or channel, play, pause. */
+          window.__etMedia = function(cmd){
+            try {
+              if (typeof window.etLive === 'function') { window.etLive(cmd); return; }
+              var v = document.querySelector('video');
+              if (cmd === 'play') { if (v) v.play(); return; }
+              if (cmd === 'pause') { if (v) v.pause(); return; }
+              if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
+              var mp = document.getElementById('movie_player'), before = location.href;
+              if (cmd === 'next') {
+                try { mp.nextVideo(); } catch(e){}
+                setTimeout(function(){
+                  if (location.href !== before) return;
+                  var cur = (location.search.match(/[?&]v=([^&]+)/) || [])[1];
+                  var a = [].slice.call(document.querySelectorAll('a[href*="/watch?v="]'))
+                    .filter(function(x){ return !cur || x.href.indexOf(cur) < 0; })[0];
+                  if (a) a.click();
+                }, 1500);
+              } else if (cmd === 'prev') {
+                if (v && v.currentTime > 5) { v.currentTime = 0; return; }
+                try { mp.previousVideo(); } catch(e){}
+                setTimeout(function(){ if (location.href === before) history.back(); }, 1500);
+              }
+            } catch(e){}
+          };
           setInterval(function(){
             var v = document.querySelector('video'); if (!v) return;
             say('js tick t=' + Math.round(v.currentTime) + ' paused=' + v.paused + ' real=' + realState());
@@ -110,6 +187,10 @@ class MainActivity : Activity() {
 
     private lateinit var root: FrameLayout
     private lateinit var web: WebView
+    private lateinit var switchBar: LinearLayout
+    private lateinit var tabTube: TextView
+    private lateinit var tabLive: TextView
+    private var keyboardOpen = false
     private val handler = Handler(Looper.getMainLooper())
 
     // The view YouTube hands over when its own full-screen button is pressed.
@@ -158,9 +239,12 @@ class MainActivity : Activity() {
         }
     }
 
-    private class Bridge {
+    private inner class Bridge {
         @JavascriptInterface
         fun ev(text: String) {
+            // The media buttons need to know whether something is playing.
+            if (text.startsWith("js video play")) handler.post { setPlayback(true) }
+            else if (text.startsWith("js video pause") || text.startsWith("js video ended")) handler.post { setPlayback(false) }
             Journal.add(if (text.length > 120) text.substring(0, 120) else text)
         }
     }
@@ -200,7 +284,9 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        buildSwitch()
         setContentView(root)
+        buildSession()
 
         // Android 15 draws apps under the system bars. Keep the page clear of them and of the keyboard.
         root.setOnApplyWindowInsetsListener { v, insets ->
@@ -211,6 +297,9 @@ class MainActivity : Activity() {
                         WindowInsets.Type.ime()
                 )
                 v.setPadding(i.left, i.top, i.right, i.bottom)
+                // While typing (a search), the switch stays out of the way of the text.
+                keyboardOpen = insets.isVisible(WindowInsets.Type.ime())
+                showSwitch()
             } else {
                 @Suppress("DEPRECATION")
                 v.setPadding(
@@ -275,7 +364,20 @@ class MainActivity : Activity() {
                 return scheme != "http" && scheme != "https"
             }
 
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val host = request.url.host ?: return null
+                if (adHosts.any { host == it || host.endsWith(".$it") }) {
+                    return WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+                }
+                return null
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+                markSwitch(url)
+            }
+
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                markSwitch(url)
                 // Older WebViews cannot run a script before the page: this is the next best moment.
                 if (!scriptAtStart) web.evaluateJavascript(pageScript, null)
             }
@@ -318,6 +420,7 @@ class MainActivity : Activity() {
                     )
                 )
                 web.visibility = View.GONE
+                showSwitch()
             }
 
             override fun onHideCustomView() {
@@ -425,6 +528,113 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
         }
         fullCallback = null
+        showSwitch()
+    }
+
+    /*
+     * The buttons on the steering wheel (and on a headset) reach the app through a media session:
+     * next and previous change the song on YouTube or the channel on the live page.
+     */
+    private var session: MediaSession? = null
+
+    private fun buildSession() {
+        try {
+            session = MediaSession(this, "ETTube").apply {
+                setCallback(object : MediaSession.Callback() {
+                    override fun onPlay() = media("play")
+                    override fun onPause() = media("pause")
+                    override fun onStop() = media("pause")
+                    override fun onSkipToNext() = media("next")
+                    override fun onSkipToPrevious() = media("prev")
+                })
+                isActive = true
+            }
+            setPlayback(false)
+        } catch (e: Exception) {
+            Journal.add("media session failed ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun media(cmd: String) {
+        Journal.add("media key $cmd")
+        web.evaluateJavascript("window.__etMedia&&window.__etMedia('$cmd')", null)
+    }
+
+    private fun setPlayback(playing: Boolean) {
+        try {
+            session?.setPlaybackState(
+                PlaybackState.Builder()
+                    .setActions(
+                        PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+                            PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
+                            PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                    )
+                    .setState(
+                        if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                        PlaybackState.PLAYBACK_POSITION_UNKNOWN,
+                        1f
+                    )
+                    .build()
+            )
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
+
+    /* The switch at the top of the screen: YouTube on one side, the live channels on the other. */
+    private fun buildSwitch() {
+        fun tab(text: String, url: String): TextView = TextView(this).apply {
+            this.text = text
+            textSize = 15f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(dp(18), 0, dp(18), 0)
+            setOnClickListener {
+                Journal.add("switch to ${android.net.Uri.parse(url).host}")
+                if (fullView != null) leaveFullScreen()
+                web.loadUrl(url)
+            }
+        }
+        tabTube = tab("YouTube", home)
+        tabLive = tab("שידור חי", live)
+        switchBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(21).toFloat()
+                setColor(0xF0101014.toInt())
+                setStroke(dp(1), 0xFFFFB300.toInt())
+            }
+            val each = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            addView(tabTube, each)
+            addView(tabLive, each)
+        }
+        root.addView(
+            switchBar,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+                .apply { topMargin = dp(3) }
+        )
+        markSwitch(home)
+    }
+
+    /* Lights the side of the switch that matches the page on screen. */
+    private fun markSwitch(url: String?) {
+        val onLive = url != null && url.startsWith("https://et-tube.pages.dev/")
+        fun paint(v: TextView, on: Boolean) {
+            v.setTextColor(if (on) Color.BLACK else Color.WHITE)
+            v.background = if (on) GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(0xFFFFB300.toInt())
+            } else null
+        }
+        paint(tabTube, !onLive)
+        paint(tabLive, onLive)
+    }
+
+    private fun showSwitch() {
+        switchBar.visibility = if (fullView == null && !keyboardOpen) View.VISIBLE else View.GONE
     }
 
     @Deprecated("Deprecated in Java")
@@ -546,6 +756,10 @@ class MainActivity : Activity() {
         }
         try {
             if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (e: Exception) {
+        }
+        try {
+            session?.release()
         } catch (e: Exception) {
         }
         DimActivity.current?.finish()

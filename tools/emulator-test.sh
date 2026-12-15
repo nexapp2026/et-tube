@@ -83,9 +83,42 @@ adb shell input keyevent 26
 sleep 12; awake "phone only, 12s after power"
 jlog 7-phone-only
 
-log "8. update from inside the app (a test file that always says: newer)"
 export UI_DIR="$R"
 UI() { python3 tools/ui.py "$@" | tee -a "$R/steps.txt"; }
+
+log "7b. the switch, a live channel, and the media buttons (steering wheel)"
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -n $PKG/.MainActivity | tee -a "$R/steps.txt"
+sleep 20
+UI dump l1-youtube
+UI tap '^שידור חי$'
+sleep 12
+UI dump l2-list
+UI tap 'Euronews'
+sleep 25; shot l3-channel
+adb shell input keyevent 87; sleep 20; shot l4-next
+adb shell input keyevent 88; sleep 15; shot l5-previous
+adb shell input keyevent 85; sleep 4; adb shell input keyevent 85; sleep 4
+UI tap 'CNEWS Prime'; sleep 1
+adb shell input keyevent 4; sleep 2
+UI tap '^CNEWS'
+sleep 25; shot l6-cnews
+UI tap '^YouTube$'
+sleep 12
+UI dump l7-back-to-youtube
+jlog 7b-live
+
+log "7c. YouTube: a song, then the next button"
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -n $PKG/.MainActivity -d "https://m.youtube.com/watch?v=kJQP7kiw5Fk" | tee -a "$R/steps.txt"
+sleep 35; shot l8-song
+adb shell input keyevent 87; sleep 20; shot l9-next-song
+jlog 7c-youtube-next
+
+log "8. update from inside the app (a test file that always says: newer)"
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
 adb shell am force-stop $PKG
 adb logcat -c
