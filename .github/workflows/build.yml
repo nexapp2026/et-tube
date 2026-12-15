@@ -93,8 +93,10 @@ jobs:
   # The same APK on an emulated Android 15 phone with a second screen standing in for the car:
   # does the app start there, does the black phone screen appear, does the video survive the
   # phone's screen going off. It does not replace a check in the car, and never blocks a release.
+  # "[no-test]" in the commit message skips it (a change of pictures or texts), to save minutes.
   emulator:
     needs: build
+    if: ${{ !contains(github.event.head_commit.message, '[no-test]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
