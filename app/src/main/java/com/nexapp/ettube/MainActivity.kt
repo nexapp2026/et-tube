@@ -187,7 +187,7 @@ class MainActivity : Activity() {
     """.trimIndent()
 
     private lateinit var root: FrameLayout
-    private lateinit var web: WebView
+    private lateinit var web: CarWebView
     private lateinit var switchBar: LinearLayout
     private lateinit var tabTube: TextView
     private lateinit var tabLive: TextView
@@ -257,6 +257,7 @@ class MainActivity : Activity() {
 
     private fun stopSound() {
         soundOnly = false
+        web.keepVisible = false
         handler.removeCallbacks(keepSound)
         web.evaluateJavascript(
             "document.querySelectorAll('video').forEach(function(v){try{v.pause()}catch(e){}})",
@@ -326,7 +327,7 @@ class MainActivity : Activity() {
 
         root = FrameLayout(this)
         root.setBackgroundColor(Color.BLACK)
-        web = WebView(this)
+        web = CarWebView(this)
         root.addView(
             web,
             FrameLayout.LayoutParams(
@@ -730,6 +731,8 @@ class MainActivity : Activity() {
         super.onStart()
         Journal.add("onStart ${state()}")
         onCarSession = displayId() != Display.DEFAULT_DISPLAY
+        // On the car screen the page is never told it got hidden, so its sound can go on.
+        web.keepVisible = onCarSession
         handler.removeCallbacks(closeDim)
         handler.removeCallbacks(keepSound)
         handler.removeCallbacks(checkSound)
@@ -851,5 +854,18 @@ class MainActivity : Activity() {
         root.removeAllViews()
         web.destroy()
         super.onDestroy()
+    }
+}
+
+/**
+ * The system pauses a page's video the moment its window is hidden, and pauses it again if it is
+ * restarted. On the car screen the page is therefore never told that its window was hidden: the
+ * picture is not drawn anywhere, the sound goes on.
+ */
+class CarWebView(context: Context) : WebView(context) {
+    var keepVisible = false
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(if (keepVisible) View.VISIBLE else visibility)
     }
 }
