@@ -57,7 +57,10 @@ class MainActivity : Activity() {
         var dimDismissed = false
     }
 
-    private val home = "https://m.youtube.com/"
+    /* The four screens of the menu: the app's own home page, YouTube, the live channels, music. */
+    private val home = "https://et-tube.pages.dev/home.html"
+    private val tube = "https://m.youtube.com/"
+    private val music = "https://m.youtube.com/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"
     private val live = "https://et-tube.pages.dev/live.html"
 
     /** Advertising servers: nothing is ever loaded from them. */
@@ -195,9 +198,10 @@ class MainActivity : Activity() {
 
     private lateinit var root: FrameLayout
     private lateinit var web: CarWebView
-    private lateinit var switchBar: LinearLayout
-    private lateinit var tabTube: TextView
-    private lateinit var tabLive: TextView
+    private lateinit var navBar: LinearLayout
+    private val navTabs = ArrayList<TextView>()
+    /** True while the YouTube pages on screen were reached through the "music" entry of the menu. */
+    private var musicChosen = false
     private var keyboardOpen = false
     private val handler = Handler(Looper.getMainLooper())
 
@@ -319,6 +323,14 @@ class MainActivity : Activity() {
     }
 
     private inner class Bridge {
+        /** The last video watched, for the home page's "carry on" card. It never leaves the phone. */
+        @JavascriptInterface
+        fun last(): String = try {
+            getSharedPreferences("app", MODE_PRIVATE).getString("last_watch", "") ?: ""
+        } catch (e: Exception) {
+            ""
+        }
+
         @JavascriptInterface
         fun ev(text: String) {
             // The media buttons need to know whether something is playing.
@@ -456,6 +468,9 @@ class MainActivity : Activity() {
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                 markSwitch(url)
+                if (url.startsWith("https://m.youtube.com/watch")) {
+                    getSharedPreferences("app", MODE_PRIVATE).edit().putString("last_watch", url).apply()
+                }
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
@@ -680,61 +695,96 @@ class MainActivity : Activity() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
 
-    /* The switch at the top of the screen: YouTube on one side, the live channels on the other. */
+    /*
+     * The menu: home, YouTube, live channels, music. Down the right side on a wide screen (the car),
+     * along the bottom on a phone held upright. Black with the gold of the logo.
+     */
     private fun buildSwitch() {
-        // On a narrow phone screen the switch is smaller, so it stays clear of the site's own buttons.
-        val narrow = resources.configuration.screenWidthDp < 500
-        fun tab(text: String, url: String): TextView = TextView(this).apply {
-            this.text = text
-            textSize = if (narrow) 13f else 15f
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        val names = listOf("בית", "YouTube", "שידור חי", "מוזיקה")
+        val icons = listOf(R.drawable.ic_home, R.drawable.ic_tube, R.drawable.ic_live, R.drawable.ic_music)
+        val urls = listOf(home, tube, live, music)
+        navBar = LinearLayout(this).apply {
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
-            setPadding(dp(if (narrow) 11 else 18), 0, dp(if (narrow) 11 else 18), 0)
-            setOnClickListener {
-                Journal.add("switch to ${android.net.Uri.parse(url).host}")
-                if (fullView != null) leaveFullScreen()
-                web.loadUrl(url)
-            }
+            setBackgroundColor(0xFF0F0D0A.toInt())
         }
-        tabTube = tab("YouTube", home)
-        tabLive = tab("שידור חי", live)
-        switchBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(3), dp(3), dp(3), dp(3))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(21).toFloat()
-                setColor(0xF0101014.toInt())
-                setStroke(dp(1), 0xFFFFB300.toInt())
+        for (i in names.indices) {
+            val t = TextView(this).apply {
+                text = names[i]
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setCompoundDrawablesWithIntrinsicBounds(0, icons[i], 0, 0)
+                compoundDrawablePadding = dp(2)
+                setPadding(0, dp(7), 0, dp(5))
+                setOnClickListener {
+                    Journal.add("switch to ${android.net.Uri.parse(urls[i]).host} menu=$i")
+                    musicChosen = i == 3
+                    if (fullView != null) leaveFullScreen()
+                    web.loadUrl(urls[i])
+                }
             }
-            val each = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            addView(tabTube, each)
-            addView(tabLive, each)
+            navTabs.add(t)
+            navBar.addView(t)
         }
-        root.addView(
-            switchBar,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(if (narrow) 36 else 42), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-                .apply { topMargin = dp(if (narrow) 6 else 3) }
-        )
+        root.addView(navBar)
+        layoutNav()
         markSwitch(home)
     }
 
-    /* Lights the side of the switch that matches the page on screen. */
+    /* Puts the menu on the side or at the bottom, and keeps the page clear of it. */
+    private fun layoutNav() {
+        val c = resources.configuration
+        val side = c.screenWidthDp > c.screenHeightDp && c.screenWidthDp >= 600
+        val shown = fullView == null && !keyboardOpen
+        val thick = dp(if (side) 86 else 60)
+        navBar.visibility = if (shown) View.VISIBLE else View.GONE
+        navBar.orientation = if (side) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        navBar.layoutParams = FrameLayout.LayoutParams(
+            if (side) thick else ViewGroup.LayoutParams.MATCH_PARENT,
+            if (side) ViewGroup.LayoutParams.MATCH_PARENT else thick,
+            if (side) Gravity.RIGHT else Gravity.BOTTOM
+        )
+        for (t in navTabs) {
+            t.textSize = if (side) 12f else 11f
+            t.layoutParams = if (side) {
+                LinearLayout.LayoutParams(dp(74), dp(68)).apply { topMargin = dp(5); bottomMargin = dp(5) }
+            } else {
+                LinearLayout.LayoutParams(0, dp(50), 1f).apply { leftMargin = dp(6); rightMargin = dp(6) }
+            }
+        }
+        (web.layoutParams as FrameLayout.LayoutParams).apply {
+            rightMargin = if (shown && side) thick else 0
+            bottomMargin = if (shown && !side) thick else 0
+        }
+        web.requestLayout()
+    }
+
+    /* Lights the entry of the menu that matches the page on screen. */
     private fun markSwitch(url: String?) {
-        val onLive = url != null && url.startsWith("https://et-tube.pages.dev/")
-        fun paint(v: TextView, on: Boolean) {
-            v.setTextColor(if (on) Color.BLACK else Color.WHITE)
-            v.background = if (on) GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
-                setColor(0xFFFFB300.toInt())
+        if (url != null) {
+            if (url.startsWith("https://et-tube.pages.dev/")) musicChosen = false
+            else if (url.startsWith(music)) musicChosen = true
+        }
+        val on = when {
+            url == null -> 1
+            url.startsWith("https://et-tube.pages.dev/live") -> 2
+            url.startsWith("https://et-tube.pages.dev/") -> 0
+            musicChosen -> 3
+            else -> 1
+        }
+        navTabs.forEachIndexed { i, v ->
+            val colour = if (i == on) 0xFF0A0908.toInt() else 0xFFA39A88.toInt()
+            v.setTextColor(colour)
+            v.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(colour)
+            v.background = if (i == on) GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(0xFFE0A526.toInt())
             } else null
         }
-        paint(tabTube, !onLive)
-        paint(tabLive, onLive)
     }
 
     private fun showSwitch() {
-        switchBar.visibility = if (fullView == null && !keyboardOpen) View.VISIBLE else View.GONE
+        layoutNav()
     }
 
     @Deprecated("Deprecated in Java")
@@ -896,6 +946,7 @@ class MainActivity : Activity() {
             "config ${newConfig.screenWidthDp}x${newConfig.screenHeightDp}dp " +
                 "orientation=${newConfig.orientation} ${state()}"
         )
+        layoutNav()
     }
 
     override fun onDestroy() {

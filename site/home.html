@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>E.T Tube - בית</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  header.top img { width: 50px; height: 50px; border-radius: 14px; display: block; }
+  .hero { margin-top: 16px; display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; }
+  .big { position: relative; height: 46vh; min-height: 170px; max-height: 330px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+         background-size: cover; background-position: center; color: #fff; text-decoration: none;
+         display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
+  .big::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.9) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,.05) 100%); }
+  .big > * { position: relative; z-index: 1; }
+  .big b { font-size: 24px; } .big span { font-size: 15px; color: #e6e1d6; margin-top: 4px; }
+  .big:active { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(224,165,38,.18); }
+  .go { position: absolute !important; top: 14px; left: 14px; width: 52px; height: 52px; border-radius: 50%; background: var(--gold); color: #0a0908;
+        display: flex; align-items: center; justify-content: center; }
+  .go svg { width: 22px; height: 22px; fill: currentColor; }
+  h2 { font-size: 17px; margin: 20px 2px 10px; }
+  #fav { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  #fav a { height: 70px; border-radius: 14px; background: var(--plate); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; padding: 11px 16px; }
+  #fav a.d { background: #23202a; }
+  #fav a:active { box-shadow: 0 0 0 4px rgba(224,165,38,.3); }
+  #fav img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  /* A phone held upright: the big card first, the two others under it. */
+  @media (max-aspect-ratio: 1/1) {
+    .hero { grid-template-columns: 1fr 1fr; }
+    .hero .big:first-child { grid-column: 1 / 3; height: 30vh; }
+    .hero .big { height: 17vh; min-height: 120px; }
+    .hero .big:not(:first-child) b { font-size: 19px; } .hero .big:not(:first-child) span { font-size: 12px; }
+    #fav { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1 id="hello">שלום</h1><p>מה נשים עכשיו?</p></div>
+  <img src="/logo.webp" alt="">
+</header>
+<div class="hero">
+  <a class="big" id="cont" href="https://m.youtube.com/" style="background-image:url(/img/continue.jpg)">
+    <div class="go"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></div>
+    <b>להמשיך מאיפה שעצרת</b><span id="contsub">YouTube, בלי פרסומות</span></a>
+  <a class="big" href="/live.html" style="background-image:url(/img/live.jpg)"><b>שידור חי</b><span id="n"></span></a>
+  <a class="big" href="https://m.youtube.com/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ" style="background-image:url(/img/music.jpg)"><b>מוזיקה</b><span>שירים ורשימות השמעה</span></a>
+</div>
+<h2>הערוצים שלך</h2>
+<div id="fav"></div>
+<script src="/channels.js"></script>
+<script>
+(function () {
+  var h = new Date().getHours();
+  document.getElementById('hello').textContent = h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב';
+  document.getElementById('n').textContent = ALL.length + ' ערוצים, עברית וצרפתית';
+  // The last video watched, kept by the app itself (never sent anywhere).
+  try {
+    var last = window.ETJ && ETJ.last ? ETJ.last() : '';
+    if (last && last.indexOf('https://m.youtube.com/') === 0) {
+      document.getElementById('cont').href = last;
+      document.getElementById('contsub').textContent = 'הסרטון האחרון שלך ב-YouTube';
+    }
+  } catch (e) {}
+  // The six channels opened most often; until there are any, a starting set.
+  var uses = {};
+  try { uses = JSON.parse(localStorage.getItem('uses') || '{}'); } catch (e) {}
+  var start = ['כאן 11', 'ערוץ 13', 'ערוץ 14', 'CNEWS', 'France 24', 'i24NEWS'];
+  var seen = {}, list = ALL.filter(function (c) { if (!LOGO[c.name] || seen[LOGO[c.name]]) return false; seen[LOGO[c.name]] = 1; return true; });
+  list.sort(function (a, b) {
+    var d = (uses[b.name] || 0) - (uses[a.name] || 0);
+    if (d) return d;
+    var ia = start.indexOf(a.name), ib = start.indexOf(b.name);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  var box = document.getElementById('fav');
+  list.slice(0, 6).forEach(function (c) {
+    var a = document.createElement('a'); a.href = channelUrl(c); a.setAttribute('aria-label', c.name);
+    if (DARK[c.name]) a.className = 'd';
+    var im = document.createElement('img'); im.src = '/logo/' + LOGO[c.name]; im.alt = c.name; a.appendChild(im);
+    box.appendChild(a);
+  });
+})();
+</script>
+</body>
+</html>

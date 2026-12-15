@@ -5,77 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>E.T Tube - שידור חי</title>
+<link rel="stylesheet" href="/style.css">
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #0b0b0d; color: #fff; font-family: Arial, sans-serif; }
-  /* The top 56px stay free in the middle: the app draws its own round button there. */
-  header { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
-  header b { font-size: 19px; color: #ffb300; letter-spacing: .3px; }
-  #back { display: none; background: #1c1c21; color: #fff; border: 1px solid #3a3a42; border-radius: 22px;
-          font: bold 16px Arial, sans-serif; padding: 9px 20px; }
-  #list { padding: 4px 18px 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; }
-  @media (max-aspect-ratio: 1/1) { #list { grid-template-columns: 1fr; } }
-  h2 { font-size: 15px; font-weight: bold; color: #9a9aa5; margin: 10px 2px 10px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  button.ch { height: 74px; border: 0; border-radius: 12px; background: #19191e; color: #fff; text-align: start;
-              padding: 0 14px; font: bold 17px Arial, sans-serif; position: relative; overflow: hidden;
-              display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-  button.ch::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
-  button.ch small { font: 12px Arial, sans-serif; color: #8e8e99; }
-  button.ch:active { background: #26262d; }
-  [dir=ltr] button.ch { text-align: left; }
-  #stage { display: none; position: fixed; left: 0; right: 0; top: 56px; bottom: 0; background: #000; }
-  #stage video, #stage iframe { width: 100%; height: 100%; border: 0; background: #000; object-fit: contain; }
-  #msg { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: #c9c9d2; font-size: 17px; padding: 0 20px; }
-  body.playing #list { display: none; }
+  #grid { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+  @media (max-width: 420px) { #grid { grid-template-columns: 1fr 1fr; } }
+  #stage { display: none; position: fixed; inset: 0; background: #000; z-index: 5; }
+  #bar { position: absolute; top: 0; left: 0; right: 0; height: 58px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+         background: #0a0908; border-bottom: 1px solid var(--line); }
+  #bar b { flex: 1; font-size: 19px; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bar button { height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid var(--line); background: #16130f; color: #f5efe2;
+                font: bold 15px Arial, sans-serif; display: inline-flex; align-items: center; gap: 7px; }
+  #bar button svg { width: 18px; height: 18px; fill: currentColor; }
+  #screen { position: absolute; top: 58px; left: 0; right: 0; bottom: 0; }
+  #screen video, #screen iframe { width: 100%; height: 100%; border: 0; background: #000; object-fit: contain; }
+  #msg { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: #c9c2b2; font-size: 17px; padding: 0 20px; }
+  body.playing { overflow: hidden; }
   body.playing #stage { display: block; }
-  body.playing #back { display: block; }
 </style>
 </head>
 <body>
-<header><b id="title">שידור חי</b><button id="back">חזרה לערוצים</button></header>
-<div id="list">
-  <section><h2>עברית</h2><div class="grid" id="he"></div></section>
-  <section dir="ltr"><h2>Français</h2><div class="grid" id="fr"></div></section>
+<header class="top">
+  <div><h1>שידור חי</h1><p id="count"></p></div>
+  <div class="pills" id="pills"></div>
+</header>
+<div id="grid"></div>
+<div id="stage">
+  <div id="bar">
+    <button id="back">חזרה לערוצים</button>
+    <b id="title"></b>
+    <button id="prev" aria-label="הערוץ הקודם"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM17 4h2.5v16H17z"/></svg>הקודם</button>
+    <button id="next" aria-label="הערוץ הבא">הבא<svg viewBox="0 0 24 24"><path d="M19 4L9 12l10 8zM4.5 4H7v16H4.5z"/></svg></button>
+  </div>
+  <div id="screen"><div id="msg"></div></div>
 </div>
-<div id="stage"><div id="msg"></div></div>
 <script src="/hls.min.js"></script>
+<script src="/channels.js"></script>
 <script>
-// Every address here is the channel's own free live stream (its site, its YouTube or its Dailymotion).
-var KAN = 'https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/';
-var CF = '/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/';
-var CHANNELS = {
-  he: [
-    ['כאן 11', 'כללי', '#00b4d8', 'hls', KAN + 'kan11/live.livx/playlist.m3u8'],
-    ['ערוץ 13', 'כללי', '#e63946', 'hls', 'https://d198ztbnlup2iq.cloudfront.net/out/v1/850e31c0e6fa4d94a44d6ccd63e4b400/index.m3u8'],
-    ['ערוץ 14', 'חדשות', '#f4a261', 'hls', 'https://r.il.cdn-redge.media/livehls/oil/ch14/live/ch14/live.livx/playlist.m3u8'],
-    ['i24NEWS', 'חדשות', '#3a86ff', 'hls', 'https://i24newshebrew-cdn.encoders.immergo.tv/master.m3u8'],
-    ['ערוץ הכנסת', 'כנסת', '#8d99ae', 'hls', 'https://kneset.gostreaming.tv/p2-kneset/_definst_/myStream/playlist.m3u8'],
-    ['13 קומדיה', 'בידור', '#ffbe0b', 'hls', 'https://d15ds134q59udk.cloudfront.net/out/v1/fbba879221d045598540ee783b140fe2/index.m3u8'],
-    ['ערוץ הריאליטי', 'בידור', '#ff006e', 'hls', 'https://d2dffl3588mvfk.cloudfront.net/out/v1/d8e15050ca4148aab0ee387a5e2eb46b/index_1.m3u8'],
-    ['הידברות', 'יהדות', '#2a9d8f', 'hls', 'https://htv-live.cybercdn.live/HidabrootIL/Live97/playlist.m3u8']
-  ],
-  fr: [
-    ['CNEWS', 'Info', '#e63946', 'dm', 'x3b68jn'],
-    ['CNEWS Prime', 'Info', '#e63946', 'dm', 'x9u4hka'],
-    ['France 24', 'Info', '#00a7e1', 'yt', 'FRANCE24'],
-    ['franceinfo', 'Info', '#ffd60a', 'yt', 'franceinfo'],
-    ['BFM2', 'Info', '#1d4ed8', 'hls', 'https://d1ib1gsg71oarf.cloudfront.net' + CF + 'cc-scp7wda722jph/BFM2_FR.m3u8'],
-    ['i24NEWS', 'Info', '#3a86ff', 'hls', 'https://i24newsfrench-cdn.encoders.immergo.tv/master.m3u8'],
-    ['Euronews', 'Info', '#4361ee', 'hls', 'https://2f6c5bf4.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c0ZyYW5jYWlzX0hMUw/playlist.m3u8'],
-    ['LCP', 'Parlement', '#8d99ae', 'yt', 'lcpassembleenationale'],
-    ["L'Équipe", 'Sport', '#d00000', 'hls', 'https://dq37unyetkpcz.cloudfront.net' + CF + 'cc-m04j89j7k5gtp/LEquipe_FR.m3u8'],
-    ['RMC Story', 'Séries', '#f77f00', 'hls', 'https://d15aro46bnpfm8.cloudfront.net' + CF + 'cc-fqkqiax1078up/RMC_Story_FR.m3u8'],
-    ['RMC Découverte', 'Documentaires', '#f77f00', 'hls', 'https://d16zzycxcd0m0r.cloudfront.net' + CF + 'cc-hixvx5kymecr9/RMC_Decouverte_FR.m3u8'],
-    ['RMC Life', 'Divertissement', '#f77f00', 'hls', 'https://d3dcdjv6dx07iz.cloudfront.net' + CF + 'cc-eaaww2dyp3iih/RMC_Life_FR.m3u8'],
-    ['RFI', 'Radio', '#c1121f', 'yt', 'RFI_Fr'],
-    ['France Inter', 'Radio', '#e5383b', 'yt', 'FranceInter'],
-    ['Sud Radio', 'Radio', '#7209b7', 'dm', 'x8jqxru']
-  ]
-};
-// The channels the steering-wheel buttons walk through (the ones that play on this page).
-var ZAP = CHANNELS.he.concat(CHANNELS.fr).filter(function (c) { return c[3] !== 'yt'; });
-var stage = document.getElementById('stage'), msg = document.getElementById('msg'), title = document.getElementById('title');
+var screenBox = document.getElementById('screen'), msg = document.getElementById('msg'), title = document.getElementById('title');
 var hls = null, node = null, current = -1;
 
 function stop() {
@@ -83,25 +49,25 @@ function stop() {
   if (node) { try { node.pause && node.pause(); } catch (e) {} node.remove(); node = null; }
   msg.textContent = ''; current = -1;
   document.body.classList.remove('playing');
-  title.textContent = 'שידור חי';
 }
 
 function play(c) {
-  var name = c[0], kind = c[3], src = c[4];
-  if (kind === 'yt') {           // the channel's own live page on YouTube, in the app's YouTube screen
-    location.href = 'https://m.youtube.com/@' + src + '/live';
+  // How often each channel is opened, so the home screen can show the favourite ones first.
+  try { var u = JSON.parse(localStorage.getItem('uses') || '{}'); u[c.name] = (u[c.name] || 0) + 1; localStorage.setItem('uses', JSON.stringify(u)); } catch (e) {}
+  if (c.kind === 'yt') {         // the channel's own live page on YouTube, in the app's YouTube screen
+    location.href = channelUrl(c);
     return;
   }
   stop();
   current = ZAP.indexOf(c);
   document.body.classList.add('playing');
-  title.textContent = name;
-  if (kind === 'dm') {
+  title.textContent = c.name;
+  if (c.kind === 'dm') {
     node = document.createElement('iframe');
     // Dailymotion's own player (the one its site uses).
     node.allow = 'autoplay; fullscreen';
-    node.src = 'https://geo.dailymotion.com/player/xtv3w.html?video=' + src + '&mute=false';
-    stage.appendChild(node);
+    node.src = 'https://geo.dailymotion.com/player/xtv3w.html?video=' + c.src + '&mute=false';
+    screenBox.appendChild(node);
     return;
   }
   msg.textContent = 'טוען…';
@@ -109,7 +75,7 @@ function play(c) {
   v.controls = true; v.autoplay = true; v.playsInline = true;
   var clear = function () { if (v.currentTime > 0 && msg.textContent === 'טוען…') msg.textContent = ''; };
   v.addEventListener('playing', clear); v.addEventListener('timeupdate', clear);
-  stage.appendChild(v);
+  screenBox.appendChild(v);
   var failed = function () { msg.textContent = 'הערוץ לא זמין כרגע. אפשר לנסות שוב מאוחר יותר.'; };
   if (window.Hls && Hls.isSupported()) {
     hls = new Hls({ liveSyncDurationCount: 4 });
@@ -118,25 +84,50 @@ function play(c) {
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
       failed();
     });
-    hls.loadSource(src); hls.attachMedia(v);
+    hls.loadSource(c.src); hls.attachMedia(v);
     hls.on(Hls.Events.MANIFEST_PARSED, function () { v.play().catch(function () {}); });
   } else {
-    v.src = src; v.addEventListener('error', failed); v.play().catch(function () {});
+    v.src = c.src; v.addEventListener('error', failed); v.play().catch(function () {});
   }
 }
 
-['he', 'fr'].forEach(function (lang) {
-  var box = document.getElementById(lang);
-  CHANNELS[lang].forEach(function (c) {
-    var b = document.createElement('button');
-    b.className = 'ch'; b.style.setProperty('--c', c[2]);
-    b.appendChild(document.createTextNode(c[0]));
-    var s = document.createElement('small'); s.textContent = c[1]; b.appendChild(s);
-    b.addEventListener('click', function () { history.pushState({ playing: 1 }, ''); play(c); });
-    box.appendChild(b);
-  });
+// The list.
+var FILTERS = [['הכול', function () { return true; }], ['עברית', function (c) { return c.lang === 'he'; }],
+               ['Français', function (c) { return c.lang === 'fr'; }], ['חדשות', function (c) { return c.group === 'news'; }],
+               ['ספורט', function (c) { return c.group === 'sport'; }], ['רדיו', function (c) { return c.group === 'radio'; }]];
+var grid = document.getElementById('grid'), pills = document.getElementById('pills');
+function card(c) {
+  var b = document.createElement('button');
+  b.className = 'ch'; b.dir = c.lang === 'he' ? 'rtl' : 'ltr';
+  var lg = document.createElement('div'); lg.className = 'lg' + (DARK[c.name] ? ' d' : '');
+  if (LOGO[c.name]) {
+    var im = document.createElement('img'); im.src = '/logo/' + LOGO[c.name]; im.alt = ''; im.loading = 'lazy'; lg.appendChild(im);
+  } else {
+    var t = document.createElement('b'); t.textContent = c.name; lg.appendChild(t);
+  }
+  var nm = document.createElement('div'); nm.className = 'nm';
+  var n = document.createElement('span'); n.className = 'n'; n.textContent = c.name;
+  var s = document.createElement('small'); s.textContent = c.tag; n.appendChild(s);
+  var l = document.createElement('span'); l.className = 'live'; l.appendChild(document.createElement('i')); l.appendChild(document.createTextNode('LIVE'));
+  nm.appendChild(n); lg.appendChild(l);
+  b.appendChild(lg); b.appendChild(nm);
+  b.addEventListener('click', function () { history.pushState({ playing: 1 }, ''); play(c); });
+  return b;
+}
+function show(i) {
+  grid.textContent = '';
+  ALL.filter(FILTERS[i][1]).forEach(function (c) { grid.appendChild(card(c)); });
+  [].forEach.call(pills.children, function (p, k) { p.className = 'pill' + (k === i ? ' on' : ''); });
+}
+FILTERS.forEach(function (f, i) {
+  var p = document.createElement('button'); p.textContent = f[0];
+  p.addEventListener('click', function () { show(i); });
+  pills.appendChild(p);
 });
-// Called by the app when a media button is pressed (steering wheel, headset).
+document.getElementById('count').textContent = ALL.length + ' ערוצים, עברית וצרפתית';
+show(0);
+
+// Called by the app when a media button is pressed (steering wheel, headset), and by the buttons above.
 window.etLive = function (cmd) {
   if (cmd === 'next' || cmd === 'prev') {
     var was = current, n = ZAP.length;
@@ -149,12 +140,14 @@ window.etLive = function (cmd) {
   if (cmd === 'play') node.play().catch(function () {});
   if (cmd === 'pause') node.pause();
 };
-// live.html?play=NAME opens that channel at once (the automatic tests use it).
+document.getElementById('next').addEventListener('click', function () { window.etLive('next'); });
+document.getElementById('prev').addEventListener('click', function () { window.etLive('prev'); });
+// live.html?play=NAME opens that channel at once (the home screen and the automatic tests use it).
 (function () {
   var want = (location.search.match(/[?&]play=([^&]+)/) || [])[1];
   if (!want) return;
   want = decodeURIComponent(want);
-  var c = ZAP.filter(function (x) { return x[0] === want; })[0];
+  var c = ZAP.filter(function (x) { return x.name === want; })[0];
   if (c) { history.pushState({ playing: 1 }, ''); play(c); }
 })();
 document.getElementById('back').addEventListener('click', function () { history.back(); });

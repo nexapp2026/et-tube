@@ -163,20 +163,26 @@ adb shell am force-stop $PKG
 adb logcat -c
 adb shell am start -n $PKG/.MainActivity | tee -a "$R/steps.txt"
 sleep 20
-UI dump l1-youtube
-UI tap '^שידור חי$'
+UI dump l1-home
+shot l1-home
+UI tapclass '^שידור חי$' TextView
 sleep 12
 UI dump l2-list
-UI tap 'Euronews'
+shot l2-list
+UI tap '^Français$'; sleep 2
+UI tap 'CNEWS'
 sleep 25; shot l3-channel
 adb shell dumpsys media_session | grep -E "ETTube|state=PlaybackState|active=" | head -8 | tee -a "$R/steps.txt"
 adb shell input keyevent 87; sleep 20; shot l4-next
 adb shell input keyevent 88; sleep 15; shot l5-previous
 adb shell input keyevent 85; sleep 4; adb shell input keyevent 85; sleep 4
-UI tap 'CNEWS Prime'; sleep 1
 adb shell input keyevent 4; sleep 2
-UI tap '^CNEWS'
-sleep 25; shot l6-cnews
+adb shell input swipe 400 1100 400 500 400; sleep 2
+UI tap 'Euronews'
+sleep 25; shot l6-euronews
+adb shell input keyevent 4; sleep 2
+UI tapclass '^מוזיקה$' TextView; sleep 12; shot l6b-music
+UI tapclass '^בית$' TextView; sleep 8; shot l6c-home
 UI tapclass '^YouTube$' TextView
 sleep 12
 UI dump l7-back-to-youtube
