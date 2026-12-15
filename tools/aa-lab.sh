@@ -67,11 +67,18 @@ say "developer settings: unknown sources"
 UI tap 'more options' ; sleep 2; UI dump p5-menu
 UI tap 'developer settings'; sleep 3; UI dump p6-dev-settings
 UI scrolltap 'unknown sources' 12; sleep 2; answer 2; UI dump p7-unknown-sources
-adb shell input keyevent 4; sleep 2
 
 say "start the head unit server"
-UI tap 'more options'; sleep 2
-UI tap 'head unit server'; sleep 4; answer 3; UI dump p8-server
+# The settings screen sometimes closes by itself after the last tap: open it again each try, never press back blindly.
+for k in 1 2 3 4; do
+  adb shell am start -n "$COMP" >/dev/null 2>&1; sleep 5; settle
+  UI tap 'more options'; sleep 2
+  UI tap 'head unit server'; sleep 5; answer 3
+  if adb shell "ss -ltn 2>/dev/null | grep -q 5277 || netstat -ltn 2>/dev/null | grep -q 5277"; then echo "head unit server is listening (try $k)"; break; fi
+  echo "head unit server not listening yet (try $k)"
+  adb shell input keyevent 4; sleep 2
+done
+UI dump p8-server
 adb shell "ss -ltn 2>/dev/null | grep 5277 || netstat -ltn 2>/dev/null | grep 5277"
 
 say "permissions Android Auto asks for on first run (granted here so the car screen can start)"
