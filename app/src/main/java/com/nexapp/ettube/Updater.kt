@@ -182,7 +182,19 @@ class InstallResult : BroadcastReceiver() {
                 Journal.add("update confirm failed ${e.javaClass.simpleName}")
             }
         } else if (status != PackageInstaller.STATUS_SUCCESS) {
-            Toast.makeText(context, "העדכון לא הותקן.", Toast.LENGTH_LONG).show()
+            // Android's own words for why it refused, kept for reading afterwards.
+            val why = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""
+            Journal.add("update refused: " + (if (why.length > 90) why.substring(0, 90) else why))
+            Toast.makeText(context, "העדכון לא הותקן. נפתח דף ההורדה.", Toast.LENGTH_LONG).show()
+            // The other way in: the download page, in the phone's browser.
+            try {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://et-tube.pages.dev/"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (e: Exception) {
+                Journal.add("update page failed ${e.javaClass.simpleName}")
+            }
         }
         Journal.flush(context)
     }
