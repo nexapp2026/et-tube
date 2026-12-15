@@ -16,6 +16,8 @@ awake() { echo "$1: $(adb shell dumpsys power | grep -E 'mWakefulness=' | tr -d 
 
 log "install"
 adb install -r ET-Tube.apk | tee -a "$R/steps.txt"
+# The question about notifications would sit on top of the screen during the tests.
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>&1 | tee -a "$R/steps.txt"
 
 log "second screen (stands in for the car)"
 adb shell settings put global overlay_display_devices 1920x720/160
@@ -118,6 +120,36 @@ adb shell settings put global overlay_display_devices null
 sleep 25
 adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground" | head -4 | tee -a "$R/steps.txt"
 jlog 7a-background
+
+log "7d. on the phone itself: the music goes on with another app in front, and with the screen off"
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -n $PKG/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" | tee -a "$R/steps.txt"
+sleep 35
+echo "home button: another screen in front" | tee -a "$R/steps.txt"
+adb shell input keyevent 3
+sleep 40
+adb shell dumpsys activity services $PKG | grep -E "PlaybackService|isForeground" | head -3 | tee -a "$R/steps.txt"
+adb shell dumpsys notification --noredact 2>/dev/null | grep -E "pkg=$PKG" | head -2 | tee -a "$R/steps.txt"
+echo "screen off" | tee -a "$R/steps.txt"
+adb shell input keyevent 26
+sleep 5; awake "phone, 5s after power"
+sleep 55; awake "phone, 60s after power"
+echo "media buttons with the screen off: next, pause, play" | tee -a "$R/steps.txt"
+adb shell input keyevent 87; sleep 25
+adb shell input keyevent 127; sleep 8
+adb shell input keyevent 126; sleep 15
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 3
+echo "back to the app" | tee -a "$R/steps.txt"
+adb shell am start -n $PKG/.MainActivity | tee -a "$R/steps.txt"
+sleep 12; shot 7d-back
+echo "paused by the owner, then home: nothing must go on" | tee -a "$R/steps.txt"
+adb shell input keyevent 127; sleep 4
+adb shell input keyevent 3; sleep 15
+adb shell dumpsys activity services $PKG | grep -E "PlaybackService|isForeground" | head -3 | tee -a "$R/steps.txt"
+echo "(no PlaybackService line above = the service is off, as it should be)" | tee -a "$R/steps.txt"
+jlog 7d-phone-background
 
 log "7b. the switch, a live channel, and the media buttons (steering wheel)"
 # The stand-in car screen is drawn over the top of the phone and swallows taps there: remove it.

@@ -117,9 +117,16 @@ class MainActivity : Activity() {
           ['play','pause','ended','stalled','error'].forEach(function(n){
             document.addEventListener(n, function(e){
               var v = e.target; if (!v || v.tagName !== 'VIDEO') return;
-              say('js video ' + n + ' t=' + Math.round(v.currentTime) + ' real=' + realState());
+              say('js video ' + n + ' t=' + Math.round(v.currentTime) + ' real=' + realState() +
+                  ((v.muted || v.volume === 0) ? ' silent' : ''));
             }, true);
           });
+          /* A video that gets its sound turned on (or off) while playing counts as started (or not). */
+          document.addEventListener('volumechange', function(e){
+            var v = e.target; if (!v || v.tagName !== 'VIDEO' || v.paused) return;
+            say('js video play t=' + Math.round(v.currentTime) + ' real=' + realState() +
+                ((v.muted || v.volume === 0) ? ' silent' : ''));
+          }, true);
           if (/(^|\.)youtube\.com$/.test(location.hostname)) {
             /* No advertising on YouTube: the list of ads is taken out of what the site receives,
                and an ad that still starts is jumped to its end at once. */
@@ -248,17 +255,29 @@ class MainActivity : Activity() {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayChanged(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {
-            if (displayId == Display.DEFAULT_DISPLAY) return
+            if (displayId == Display.DEFAULT_DISPLAY || !wasOnCar) return
             // The car screen is gone: the car was disconnected. Everything stops.
             Journal.add("car screen removed: sound off")
             stopSound()
         }
     }
 
+    /** True when the app was last shown on the car screen. */
+    private var wasOnCar = false
+
+    /** Paused for ten minutes with nobody looking: the background sound is let go completely. */
+    private val idleStop = Runnable {
+        if (soundOnly && !playing) {
+            Journal.add("paused for long in the background: sound off")
+            stopSound()
+        }
+    }
+
     private fun stopSound() {
         soundOnly = false
-        web.keepVisible = false
         handler.removeCallbacks(keepSound)
+        handler.removeCallbacks(checkSound)
+        handler.removeCallbacks(idleStop)
         web.evaluateJavascript(
             "document.querySelectorAll('video').forEach(function(v){try{v.pause()}catch(e){}})",
             null
@@ -292,7 +311,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun ev(text: String) {
             // The media buttons need to know whether something is playing.
-            if (text.startsWith("js video play")) handler.post { setPlayback(true) }
+            // Silent videos (the small previews on the home page) are not music: they do not count.
+            if (text.startsWith("js video play")) handler.post { setPlayback(!text.endsWith(" silent")) }
             // A pause that comes because the picture got hidden is not the owner's: it does not count.
             else if (text.startsWith("js video pause") && text.contains("real=hidden")) Unit
             else if (text.startsWith("js video pause") || text.startsWith("js video ended")) handler.post { setPlayback(false) }
@@ -619,11 +639,14 @@ class MainActivity : Activity() {
 
     private fun setPlayback(playing: Boolean) {
         this.playing = playing
-        if (playing) userPaused = false
-        // On the car screen, the first sound also starts the service that lets it go on in the background.
-        if (playing && onCarSession) {
+        handler.removeCallbacks(idleStop)
+        if (playing) {
+            userPaused = false
+            // The first sound also starts the service that lets it go on in the background.
             PlaybackService.token = session?.sessionToken
             PlaybackService.start(this)
+        } else if (soundOnly) {
+            handler.postDelayed(idleStop, 10 * 60 * 1000L)
         }
         try {
             session?.setPlaybackState(
@@ -648,12 +671,14 @@ class MainActivity : Activity() {
 
     /* The switch at the top of the screen: YouTube on one side, the live channels on the other. */
     private fun buildSwitch() {
+        // On a narrow phone screen the switch is smaller, so it stays clear of the site's own buttons.
+        val narrow = resources.configuration.screenWidthDp < 500
         fun tab(text: String, url: String): TextView = TextView(this).apply {
             this.text = text
-            textSize = 15f
+            textSize = if (narrow) 13f else 15f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             gravity = Gravity.CENTER
-            setPadding(dp(18), 0, dp(18), 0)
+            setPadding(dp(if (narrow) 11 else 18), 0, dp(if (narrow) 11 else 18), 0)
             setOnClickListener {
                 Journal.add("switch to ${android.net.Uri.parse(url).host}")
                 if (fullView != null) leaveFullScreen()
@@ -677,8 +702,8 @@ class MainActivity : Activity() {
         }
         root.addView(
             switchBar,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-                .apply { topMargin = dp(3) }
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(if (narrow) 36 else 42), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+                .apply { topMargin = dp(if (narrow) 6 else 3) }
         )
         markSwitch(home)
     }
@@ -731,15 +756,21 @@ class MainActivity : Activity() {
         super.onStart()
         Journal.add("onStart ${state()}")
         onCarSession = displayId() != Display.DEFAULT_DISPLAY
-        // On the car screen the page is never told it got hidden, so its sound can go on.
-        web.keepVisible = onCarSession
         handler.removeCallbacks(closeDim)
         handler.removeCallbacks(keepSound)
         handler.removeCallbacks(checkSound)
-        if (soundOnly) Journal.add("back on screen: picture again")
+        handler.removeCallbacks(idleStop)
+        // Thrown back onto the phone because the car was disconnected: the sound ends there.
+        if (wasOnCar && !onCarSession && PlaybackService.running) {
+            Journal.add("moved from the car to the phone: sound off")
+            stopSound()
+        } else if (soundOnly) {
+            Journal.add("back on screen: picture again")
+        }
         soundOnly = false
-        // The app came back on the phone itself after the car: the sound in the background ends.
-        if (!onCarSession && PlaybackService.running) stopSound()
+        wasOnCar = onCarSession
+        // The page is never told that its window got hidden, so its sound can go on in the background.
+        web.keepVisible = true
         // Six hours at most, so a forgotten session can never drain the battery for days.
         try {
             wakeLock?.acquire(6 * 60 * 60 * 1000L)
@@ -758,10 +789,30 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(displayId() != Display.DEFAULT_DISPLAY)
         handler.removeCallbacks(openDim)
         handler.postDelayed(openDim, 1500)
+        if (displayId() == Display.DEFAULT_DISPLAY) askForNotifications()
         // Updates are offered on the phone only, never on the car screen.
         if (displayId() == Display.DEFAULT_DISPLAY) {
             Updater.check(this, intent?.getStringExtra("ettube_update_info"))
             intent?.removeExtra("ettube_update_info")
+        }
+    }
+
+    /*
+     * The notification is where the music is paused when the app is not on screen. Android 13 and
+     * later only shows it if the owner agrees, and he is asked once.
+     */
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val prefs = getSharedPreferences("ettube", MODE_PRIVATE)
+        if (prefs.getBoolean("asked_notifications", false)) return
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        prefs.edit().putBoolean("asked_notifications", true).apply()
+        try {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+            Journal.add("asked for notifications")
+        } catch (e: Exception) {
         }
     }
 
@@ -782,9 +833,15 @@ class MainActivity : Activity() {
         val phoneScreenOn = power.isInteractive
         val onPhone = displayId() == Display.DEFAULT_DISPLAY
         Journal.add("onStop ${state()}")
-        if (!onPhone && phoneScreenOn && playing && !userPaused && PlaybackService.running) {
-            // Left the car screen while playing: the picture is gone, the sound goes on.
-            Journal.add("left the car screen: sound stays on")
+        if (!onPhone && !phoneScreenOn) {
+            // On the car screen, stopped because the phone's screen went off: playback is left alone.
+        } else if (playing && !userPaused && PlaybackService.running) {
+            /*
+             * Left the screen while something with sound is playing (another app was opened, the
+             * phone's screen was switched off, the navigation took the car screen): the picture is
+             * gone, the sound goes on. The notification and the media buttons stop it.
+             */
+            Journal.add("left the screen: sound stays on")
             soundOnly = true
             onCarSession = false
             handler.postDelayed(closeDim, 3000)
@@ -804,13 +861,13 @@ class MainActivity : Activity() {
             web.onPause()
             webPaused = true
             onCarSession = false
+            PlaybackService.stop(this)
             try {
                 if (wakeLock?.isHeld == true) wakeLock?.release()
             } catch (e: Exception) {
             }
             handler.postDelayed(closeDim, 3000)
         }
-        // On the car screen, stopped because the phone's screen went off: playback is left alone.
         CookieManager.getInstance().flush()
         Journal.flush(this)
         super.onStop()

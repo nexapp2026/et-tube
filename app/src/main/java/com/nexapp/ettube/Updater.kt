@@ -138,6 +138,10 @@ object Updater {
                 val installer = app.packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
                 params.setAppPackageName(app.packageName)
+                // After the first update done from here, Android may install the next ones without asking again.
+                if (Build.VERSION.SDK_INT >= 31) {
+                    params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                }
                 val id = installer.createSession(params)
                 installer.openSession(id).use { session ->
                     file.inputStream().use { input ->

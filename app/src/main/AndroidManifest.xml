@@ -11,6 +11,7 @@
 
     <!-- Lets the app install its own updates from its site (Android asks the owner once). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Lets the sound go on while the navigation is on the car screen instead of the app. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
