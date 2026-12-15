@@ -1,0 +1,5 @@
+async (page)=>{const b=page.context().browser();const out=[];
+await Promise.all(['CNEWS','CNEWS Prime','franceinfo','Sport en France'].map(async n=>{const c=await b.newContext({viewport:{width:1290,height:551}});const p=await c.newPage();try{await p.goto('http://localhost:8799/live.html');
+await p.evaluate(n=>[...document.querySelectorAll('button.ch')].find(x=>x.querySelector('.n').firstChild.textContent===n).click(),n);
+const g=async()=>{let r=null;for(const f of p.frames()){const v=await f.evaluate(()=>[...document.querySelectorAll('video')].filter(v=>v.videoWidth).map(v=>[v.videoHeight,Math.round(v.currentTime*10)/10,v.paused])[0]).catch(()=>null);if(v)r=v}return r};
+await p.waitForTimeout(12000);const a=await g();await p.waitForTimeout(8000);const a2=await g();await c.setOffline(true);await p.waitForTimeout(20000);const h=await g();await c.setOffline(false);await p.waitForTimeout(15000);const d=await g();await p.waitForTimeout(5000);out.push([n,'12s',a,'20s',a2,'hole20',h,'+15',d,'+20',await g()])}catch(e){out.push([n,String(e).slice(0,100)])}await c.close()}));return out.map(x=>JSON.stringify(x)).join('\n')}
