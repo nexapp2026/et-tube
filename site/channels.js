@@ -1,6 +1,8 @@
 // Every address here is the channel's own free live stream (its site, its YouTube or its Dailymotion).
 var KAN = 'https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/';
 var CF = '/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/';
+// name, kind, colour, player, address and, for long segments only, how many seconds to stay
+// behind the live edge. (franceinfo: YouTube's embedded live is sharper but stops every 40 seconds, so Dailymotion.)
 var CHANNELS = {
   he: [
     ['כאן 11', 'כללי', '#00b4d8', 'hls', KAN + 'kan11/live.livx/playlist.m3u8'],
@@ -9,7 +11,7 @@ var CHANNELS = {
     ['i24NEWS', 'חדשות', '#3a86ff', 'hls', 'https://i24newshebrew-cdn.encoders.immergo.tv/master.m3u8'],
     ['ערוץ הכנסת', 'כנסת', '#8d99ae', 'hls', 'https://kneset.gostreaming.tv/p2-kneset/_definst_/myStream/playlist.m3u8'],
     ['13 קומדיה', 'בידור', '#ffbe0b', 'hls', 'https://d15ds134q59udk.cloudfront.net/out/v1/fbba879221d045598540ee783b140fe2/index.m3u8'],
-    ['ערוץ הריאליטי', 'בידור', '#ff006e', 'hls', 'https://d2dffl3588mvfk.cloudfront.net/out/v1/d8e15050ca4148aab0ee387a5e2eb46b/index_1.m3u8'],
+    ['ערוץ הריאליטי', 'בידור', '#ff006e', 'hls', 'https://d2dffl3588mvfk.cloudfront.net/out/v1/d8e15050ca4148aab0ee387a5e2eb46b/index.m3u8'],
     ['הידברות', 'יהדות', '#2a9d8f', 'hls', 'https://htv-live.cybercdn.live/HidabrootIL/Live97/playlist.m3u8']
   ],
   fr: [
@@ -19,7 +21,7 @@ var CHANNELS = {
     ['i24NEWS', 'Info', '#3a86ff', 'hls', 'https://i24newsfrench-cdn.encoders.immergo.tv/master.m3u8'],
     ['Euronews', 'Info', '#4361ee', 'hls', 'https://2f6c5bf4.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c0ZyYW5jYWlzX0hMUw/playlist.m3u8'],
     ['Sport en France', 'Sport', '#1d3f94', 'dm', 'x8sayn8'],
-    ["L'Équipe", 'Sport', '#d00000', 'hls', 'https://dq37unyetkpcz.cloudfront.net' + CF + 'cc-m04j89j7k5gtp/LEquipe_FR.m3u8'],
+    ["L'Équipe", 'Sport', '#d00000', 'hls', 'https://dq37unyetkpcz.cloudfront.net' + CF + 'cc-m04j89j7k5gtp/LEquipe_FR.m3u8', 36],
     ['RMC Story', 'Séries', '#f77f00', 'hls', 'https://d15aro46bnpfm8.cloudfront.net' + CF + 'cc-fqkqiax1078up/RMC_Story_FR.m3u8'],
     ['RMC Découverte', 'Documentaires', '#f77f00', 'hls', 'https://d16zzycxcd0m0r.cloudfront.net' + CF + 'cc-hixvx5kymecr9/RMC_Decouverte_FR.m3u8'],
     ['RMC Life', 'Divertissement', '#f77f00', 'hls', 'https://d3dcdjv6dx07iz.cloudfront.net' + CF + 'cc-eaaww2dyp3iih/RMC_Life_FR.m3u8']
@@ -37,7 +39,7 @@ var DARK = { 'ערוץ הריאליטי': 1 };
 var KIND = { 'חדשות': 'news', 'Info': 'news', 'Sport': 'sport' };
 var ALL = [];
 ['he', 'fr'].forEach(function (lang) {
-  CHANNELS[lang].forEach(function (c) { ALL.push({ name: c[0], tag: c[1], color: c[2], kind: c[3], src: c[4], lang: lang, group: KIND[c[1]] || '' }); });
+  CHANNELS[lang].forEach(function (c) { ALL.push({ name: c[0], tag: c[1], color: c[2], kind: c[3], src: c[4], sync: c[5], lang: lang, group: KIND[c[1]] || '' }); });
 });
 // The channels the steering-wheel buttons walk through (the ones that play on the live page).
 var ZAP = ALL.filter(function (c) { return c.kind !== 'yt'; });
