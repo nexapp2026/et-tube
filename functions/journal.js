@@ -6,6 +6,8 @@ export async function onRequestPost({ request, env }) {
   if (request.headers.get('x-ettube') !== '1') return new Response('no', { status: 403 });
   const body = await request.text();
   if (body.length > 30000) return new Response('too big', { status: 413 });
+  // Paused for the rest of 15.12.2026 (the free daily storage limit was nearly reached): nothing is written.
+  if (Date.now() < Date.UTC(2026, 11, 16)) return new Response('ok');
   const key = 'j:' + new Date().toISOString() + ':' + Math.random().toString(36).slice(2, 8);
   await env.JOURNAL.put(key, body, { expirationTtl: 60 * 60 * 24 * 14 });
   return new Response('ok');
