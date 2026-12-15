@@ -54,6 +54,14 @@ class DimActivity : Activity() {
         // "viewing full screen" panel on top, and that panel swallows the long press.
     }
 
+    /** During a call the phone gets its normal light back, so the caller and the buttons can be seen. */
+    fun lightUp(on: Boolean) {
+        val attrs = window.attributes
+        attrs.screenBrightness =
+            if (on) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else 0.01f
+        window.attributes = attrs
+    }
+
     private fun close() {
         Journal.add("dim closed by touch")
         MainActivity.dimDismissed = true

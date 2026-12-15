@@ -229,6 +229,7 @@ class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var web: CarWebView
     private lateinit var navBar: LinearLayout
+    private lateinit var callBanner: CallBanner
     private val navTabs = ArrayList<TextView>()
     /** True while the YouTube pages on screen were reached through the "music" entry of the menu. */
     private var musicChosen = false
@@ -410,6 +411,8 @@ class MainActivity : Activity() {
         )
         buildSwitch()
         setContentView(root)
+        callBanner = CallBanner(this, root) { displayId() != Display.DEFAULT_DISPLAY }
+        callBanner.start()
         buildSession()
 
         // Android 15 draws apps under the system bars. Keep the page clear of them and of the keyboard.
@@ -884,7 +887,8 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(displayId() != Display.DEFAULT_DISPLAY)
         handler.removeCallbacks(openDim)
         handler.postDelayed(openDim, 1500)
-        if (displayId() == Display.DEFAULT_DISPLAY) askForNotifications()
+        // One question at a time: who is calling comes after the one about notifications.
+        if (displayId() == Display.DEFAULT_DISPLAY && !askForNotifications()) callBanner.askOnPhone()
         // Updates are offered on the phone only, never on the car screen.
         if (displayId() == Display.DEFAULT_DISPLAY) {
             Updater.check(this, intent?.getStringExtra("ettube_update_info"))
@@ -896,19 +900,20 @@ class MainActivity : Activity() {
      * The notification is where the music is paused when the app is not on screen. Android 13 and
      * later only shows it if the owner agrees, and he is asked once.
      */
-    private fun askForNotifications() {
-        if (Build.VERSION.SDK_INT < 33) return
+    private fun askForNotifications(): Boolean {
+        if (Build.VERSION.SDK_INT < 33) return false
         val prefs = getSharedPreferences("ettube", MODE_PRIVATE)
-        if (prefs.getBoolean("asked_notifications", false)) return
+        if (prefs.getBoolean("asked_notifications", false)) return false
         if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) return
+        ) return false
         prefs.edit().putBoolean("asked_notifications", true).apply()
         try {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
             Journal.add("asked for notifications")
         } catch (e: Exception) {
         }
+        return true
     }
 
     private fun versionName(): String = try {
@@ -984,6 +989,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         Journal.add("onDestroy finishing=$isFinishing")
+        callBanner.stop()
         handler.removeCallbacksAndMessages(null)
         try {
             unregisterReceiver(screenEvents)

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# An incoming call while a video is on the second screen (the car): is the caller shown on top?
+set -u
+PKG=com.nexapp.ettube; R=report; mkdir -p "$R"
+shot() { adb exec-out screencap -p > "$R/$1.png"; }
+bright() { adb shell dumpsys window windows | grep -A40 "DimActivity" | grep -oE "screenBrightness=[0-9.-]+|sbrt=[0-9.-]+" | head -1; }
+adb install -r ET-Tube.apk
+for p in POST_NOTIFICATIONS READ_PHONE_STATE READ_CALL_LOG READ_CONTACTS; do adb shell pm grant $PKG android.permission.$p; done
+adb shell dumpsys package $PKG | grep -E "READ_(CALL_LOG|PHONE_STATE|CONTACTS): granted" | tee "$R/permissions.txt"
+C=content://com.android.contacts
+adb shell content insert --uri $C/raw_contacts --bind account_type:n: --bind account_name:n:
+ID=$(adb shell content query --uri $C/raw_contacts --projection _id | grep -oE "_id=[0-9]+" | tail -1 | cut -d= -f2)
+adb shell content insert --uri $C/data --bind raw_contact_id:i:$ID --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:TestCaller
+adb shell content insert --uri $C/data --bind raw_contact_id:i:$ID --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:0501234567
+adb shell settings put global overlay_display_devices 1280x550/160; sleep 6
+CAR=$(adb shell dumpsys display | grep -oE "mDisplayId=[0-9]+" | cut -d= -f2 | sort -n | tail -1 | tr -d '\r')
+adb logcat -c
+adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews"
+sleep 30; adb shell input -d "$CAR" tap 600 270; sleep 4
+shot 0-before; echo "before $(bright)" | tee -a "$R/steps.txt"
+adb emu gsm call 0501234567; sleep 5; shot 1-contact; echo "ringing $(bright)" | tee -a "$R/steps.txt"
+adb emu gsm cancel 0501234567; sleep 4; shot 2-ended; echo "ended $(bright)" | tee -a "$R/steps.txt"
+adb emu gsm call 0529876543; sleep 5; shot 3-unknown
+adb emu gsm accept 0529876543; sleep 3; shot 4-answered
+adb emu gsm cancel 0529876543; sleep 3
+# The question on the phone, as the owner will see it.
+adb shell am force-stop $PKG; adb shell settings put global overlay_display_devices null; sleep 2
+adb shell pm revoke $PKG android.permission.READ_CALL_LOG
+adb shell am start -n $PKG/.MainActivity; sleep 12; shot 5-question
+adb logcat -d -s ETTube:I AndroidRuntime:E > "$R/journal.txt"
+grep -E "call:|full screen|FATAL|Exception" "$R/journal.txt"
+grep -cE "0501234567|0529876543|TestCaller" "$R/journal.txt" | sed 's/^/lines with a name or number in the journal: /' | tee -a "$R/steps.txt"
+exit 0
