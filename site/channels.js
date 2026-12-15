@@ -15,11 +15,9 @@ var CHANNELS = {
   fr: [
     ['CNEWS', 'Info', '#e63946', 'dm', 'x3b68jn'],
     ['CNEWS Prime', 'Info', '#e63946', 'dm', 'x9u4hka'],
-    ['franceinfo', 'Info', '#ffd60a', 'yt', 'franceinfo'],
-    ['BFM2', 'Info', '#1d4ed8', 'hls', 'https://d1ib1gsg71oarf.cloudfront.net' + CF + 'cc-scp7wda722jph/BFM2_FR.m3u8'],
+    ['franceinfo', 'Info', '#ffd60a', 'dm', 'x9rji6o'],
     ['i24NEWS', 'Info', '#3a86ff', 'hls', 'https://i24newsfrench-cdn.encoders.immergo.tv/master.m3u8'],
     ['Euronews', 'Info', '#4361ee', 'hls', 'https://2f6c5bf4.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c0ZyYW5jYWlzX0hMUw/playlist.m3u8'],
-    ['LCP', 'Parlement', '#8d99ae', 'yt', 'lcpassembleenationale'],
     ['Sport en France', 'Sport', '#1d3f94', 'dm', 'x8sayn8'],
     ["L'Équipe", 'Sport', '#d00000', 'hls', 'https://dq37unyetkpcz.cloudfront.net' + CF + 'cc-m04j89j7k5gtp/LEquipe_FR.m3u8'],
     ['RMC Story', 'Séries', '#f77f00', 'hls', 'https://d15aro46bnpfm8.cloudfront.net' + CF + 'cc-fqkqiax1078up/RMC_Story_FR.m3u8'],
@@ -31,8 +29,8 @@ var CHANNELS = {
 var LOGO = {
   'כאן 11': 'kan11.png', 'ערוץ 13': 'ch13.png', 'ערוץ 14': 'ch14.png', 'i24NEWS': 'i24.png', 'ערוץ הכנסת': 'knesset.png',
   '13 קומדיה': 'ch13.png', 'ערוץ הריאליטי': 'reality.png', 'הידברות': 'hidabroot.png',
-  'CNEWS': 'cnews.png', 'CNEWS Prime': 'cnews.png', 'franceinfo': 'franceinfo.png', 'BFM2': 'bfm2.webp', 'Sport en France': 'sportenfrance.png',
-  'Euronews': 'euronews.png', 'LCP': 'lcp.png', "L'Équipe": 'lequipe.png', 'RMC Life': 'rmclife.jpg',
+  'CNEWS': 'cnews.png', 'CNEWS Prime': 'cnews.png', 'franceinfo': 'franceinfo.png', 'Sport en France': 'sportenfrance.png',
+  'Euronews': 'euronews.png', "L'Équipe": 'lequipe.png', 'RMC Life': 'rmclife.jpg',
 };
 var DARK = { 'ערוץ הריאליטי': 1 };
 // What each filter button shows.

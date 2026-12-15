@@ -67,7 +67,7 @@
   // The six channels opened most often; until there are any, a starting set.
   var uses = {};
   try { uses = JSON.parse(localStorage.getItem('uses') || '{}'); } catch (e) {}
-  var start = ['כאן 11', 'ערוץ 13', 'ערוץ 14', 'CNEWS', 'France 24', 'i24NEWS'];
+  var start = ['כאן 11', 'ערוץ 13', 'ערוץ 14', 'CNEWS', 'franceinfo', 'i24NEWS'];
   var seen = {}, list = ALL.filter(function (c) { if (!LOGO[c.name] || seen[LOGO[c.name]]) return false; seen[LOGO[c.name]] = 1; return true; });
   list.sort(function (a, b) {
     var d = (uses[b.name] || 0) - (uses[a.name] || 0);
