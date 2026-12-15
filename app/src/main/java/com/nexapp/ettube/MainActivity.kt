@@ -411,7 +411,7 @@ class MainActivity : Activity() {
         )
         buildSwitch()
         setContentView(root)
-        callBanner = CallBanner(this, root) { displayId() != Display.DEFAULT_DISPLAY }
+        callBanner = CallBanner(this, root, { displayId() != Display.DEFAULT_DISPLAY }, ::onCall)
         callBanner.start()
         buildSession()
 
@@ -696,7 +696,27 @@ class MainActivity : Activity() {
         web.evaluateJavascript("window.__etMedia&&window.__etMedia('$cmd')", null)
     }
 
+    /* A call stops the video. When the call is over, a video that was playing goes on by itself. */
+    private var pausedAt = 0L
+    private var resumeAfterCall = false
+
+    private fun onCall(active: Boolean) {
+        handler.removeCallbacks(afterCall)
+        if (active) resumeAfterCall = !userPaused &&
+            (playing || (pausedAt > 0 && SystemClock.elapsedRealtime() - pausedAt < 3000))
+        else if (resumeAfterCall) handler.postDelayed(afterCall, 1500)
+    }
+
+    private val afterCall = Runnable {
+        resumeAfterCall = false
+        if (!userPaused && !playing && !webPaused) {
+            Journal.add("call: over, the video goes on")
+            web.evaluateJavascript("window.__etMedia&&window.__etMedia('play')", null)
+        }
+    }
+
     private fun setPlayback(playing: Boolean) {
+        if (this.playing && !playing) pausedAt = SystemClock.elapsedRealtime()
         this.playing = playing
         handler.removeCallbacks(idleStop)
         if (playing) {
@@ -887,6 +907,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(displayId() != Display.DEFAULT_DISPLAY)
         handler.removeCallbacks(openDim)
         handler.postDelayed(openDim, 1500)
+        callBanner.listen()
         // One question at a time: who is calling comes after the one about notifications.
         if (displayId() == Display.DEFAULT_DISPLAY && !askForNotifications()) callBanner.askOnPhone()
         // Updates are offered on the phone only, never on the car screen.

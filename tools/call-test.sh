@@ -18,6 +18,8 @@ CAR=$(adb shell dumpsys display | grep -oE "mDisplayId=[0-9]+" | cut -d= -f2 | s
 adb logcat -c
 adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews"
 sleep 30; adb shell input -d "$CAR" tap 600 270; sleep 4
+# The emulator's own frozen home screen: its message is put away.
+adb shell input -d 0 tap 302 1233; sleep 3
 shot 0-before; echo "before $(bright)" | tee -a "$R/steps.txt"
 st() { adb shell dumpsys telephony.registry | grep -m1 -oE "mCallState=[0-9]"; }
 # Rings until the emulated phone itself says it is ringing (the first call after a start can get lost).
@@ -32,6 +34,6 @@ adb shell am force-stop $PKG; adb shell settings put global overlay_display_devi
 adb shell pm revoke $PKG android.permission.READ_CALL_LOG
 adb shell am start -n $PKG/.MainActivity; sleep 12; shot 5-question
 adb logcat -d -s ETTube:I AndroidRuntime:E > "$R/journal.txt"
-grep -E "call:|full screen|FATAL|Exception" "$R/journal.txt"
+grep -E "call:|js video|full screen|FATAL|Exception" "$R/journal.txt"
 grep -cE "0501234567|0529876543|TestCaller" "$R/journal.txt" | sed 's/^/lines with a name or number in the journal: /' | tee -a "$R/steps.txt"
 exit 0

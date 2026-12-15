@@ -1,6 +1,7 @@
 package com.nexapp.ettube
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.BroadcastReceiver
@@ -16,6 +17,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
 import android.provider.Settings
+import android.telephony.PhoneStateListener
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.text.TextUtils
 import android.view.Gravity
@@ -36,7 +39,12 @@ import kotlin.concurrent.thread
  *
  * The name and the number are only drawn on the screen: never in the journal, never sent, never saved.
  */
-class CallBanner(private val activity: Activity, private val root: FrameLayout, private val onCar: () -> Boolean) {
+class CallBanner(
+    private val activity: Activity,
+    private val root: FrameLayout,
+    private val onCar: () -> Boolean,
+    private val onCall: (Boolean) -> Unit
+) {
 
     private val permissions = arrayOf(
         Manifest.permission.READ_PHONE_STATE,
@@ -51,29 +59,59 @@ class CallBanner(private val activity: Activity, private val root: FrameLayout, 
     private var asked = false
     private var registered = false
 
+    private var inCall = false
+
+    /*
+     * Two ways of hearing about a call. The direct one (a listener on each SIM) is immediate. The
+     * system-wide message came seconds late, or after the ringing had ended, on a busy phone: it is
+     * only the second chance.
+     */
+    private val listeners = ArrayList<Pair<TelephonyManager, PhoneStateListener>>()
+
     private val calls = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
-            DimActivity.current?.lightUp(state != TelephonyManager.EXTRA_STATE_IDLE)
-            if (state != TelephonyManager.EXTRA_STATE_RINGING) {
-                if (ringing) Journal.add("call: no longer ringing")
-                ringing = false
-                hide()
-                return
+            // Late news is checked against what the phone says right now.
+            val state = when (intent.getStringExtra(TelephonyManager.EXTRA_STATE)) {
+                TelephonyManager.EXTRA_STATE_RINGING -> TelephonyManager.CALL_STATE_RINGING
+                TelephonyManager.EXTRA_STATE_OFFHOOK -> TelephonyManager.CALL_STATE_OFFHOOK
+                TelephonyManager.EXTRA_STATE_IDLE -> TelephonyManager.CALL_STATE_IDLE
+                else -> return
             }
-            // Android tells it twice: once without the number, once with it, in any order.
-            if (!ringing) {
-                ringing = true
-                Journal.add("call: ringing onCar=${onCar()}")
-                if (onCar()) show()
+            val now = try {
+                @Suppress("DEPRECATION")
+                (activity.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).callState
+            } catch (e: Exception) {
+                state
             }
+            if (listeners.isNotEmpty() && state != now) return
             @Suppress("DEPRECATION")
-            val known = intent.hasExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
-            @Suppress("DEPRECATION")
-            val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER).orEmpty()
-            if (known && card != null) {
-                if (number.isBlank()) title.text = "מספר חסוי" else fill(number)
-            }
+            val number = if (intent.hasExtra(TelephonyManager.EXTRA_INCOMING_NUMBER))
+                intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER).orEmpty() else null
+            changed(state, number)
+        }
+    }
+
+    /** [number]: null when Android did not say, empty when the caller hides it. */
+    private fun changed(state: Int, number: String?) {
+        val active = state != TelephonyManager.CALL_STATE_IDLE
+        if (active != inCall) {
+            inCall = active
+            DimActivity.current?.lightUp(active)
+            onCall(active)
+        }
+        if (state != TelephonyManager.CALL_STATE_RINGING) {
+            if (ringing) Journal.add("call: no longer ringing")
+            ringing = false
+            hide()
+            return
+        }
+        if (!ringing) {
+            ringing = true
+            Journal.add("call: ringing onCar=${onCar()}")
+            if (onCar()) show()
+        }
+        if (number != null && card != null) {
+            if (number.isBlank()) title.text = "מספר חסוי" else fill(number)
         }
     }
 
@@ -85,12 +123,50 @@ class CallBanner(private val activity: Activity, private val root: FrameLayout, 
             else activity.registerReceiver(calls, filter)
             registered = true
         } catch (e: Exception) {
+            Journal.add("call: no messages ${e.javaClass.simpleName}")
+        }
+        listen()
+    }
+
+    /** The direct way. Needs the permission, so it is tried again each time the app comes forward. */
+    @Suppress("DEPRECATION")
+    @SuppressLint("MissingPermission")
+    fun listen() {
+        if (listeners.isNotEmpty() || !granted(Manifest.permission.READ_PHONE_STATE)) return
+        try {
+            val base = activity.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+            val sims = try {
+                (activity.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager)
+                    .activeSubscriptionInfoList?.map { base.createForSubscriptionId(it.subscriptionId) }
+            } catch (e: Exception) {
+                null
+            }
+            for (phone in if (sims.isNullOrEmpty()) listOf(base) else sims) {
+                val l = object : PhoneStateListener() {
+                    @Deprecated("Deprecated in Java")
+                    override fun onCallStateChanged(state: Int, number: String?) {
+                        // Without access to the call log Android hands over an empty number.
+                        val known = granted(Manifest.permission.READ_CALL_LOG) && !number.isNullOrBlank()
+                        changed(state, if (known) number else null)
+                    }
+                }
+                phone.listen(l, PhoneStateListener.LISTEN_CALL_STATE)
+                listeners.add(phone to l)
+            }
+            Journal.add("call: listening on ${listeners.size}")
+        } catch (e: Exception) {
             Journal.add("call: not listening ${e.javaClass.simpleName}")
         }
     }
 
     fun stop() {
         hide()
+        for ((phone, l) in listeners) try {
+            @Suppress("DEPRECATION")
+            phone.listen(l, PhoneStateListener.LISTEN_NONE)
+        } catch (e: Exception) {
+        }
+        listeners.clear()
         if (registered) try {
             activity.unregisterReceiver(calls)
         } catch (e: Exception) {
