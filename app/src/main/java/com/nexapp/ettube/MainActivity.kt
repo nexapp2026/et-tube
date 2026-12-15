@@ -275,6 +275,9 @@ class MainActivity : Activity() {
 
     private fun stopSound() {
         soundOnly = false
+        // At once, not when the page answers: nothing may start the sound again behind this.
+        userPaused = true
+        setPlayback(false)
         handler.removeCallbacks(keepSound)
         handler.removeCallbacks(checkSound)
         handler.removeCallbacks(idleStop)

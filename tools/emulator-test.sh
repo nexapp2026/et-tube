@@ -117,8 +117,9 @@ adb shell am start --display "$CAR" -n com.android.settings/.Settings 2>&1 | tai
 sleep 15
 echo "car disconnected (its screen removed): the sound must stop" | tee -a "$R/steps.txt"
 adb shell settings put global overlay_display_devices null
-sleep 25
-adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground" | head -4 | tee -a "$R/steps.txt"
+sleep 35
+adb shell dumpsys activity services $PKG | grep -E "PlaybackService" | head -2 | tee -a "$R/steps.txt"
+echo "(no PlaybackService line above = the sound service is off, as it should be)" | tee -a "$R/steps.txt"
 jlog 7a-background
 
 log "7d. on the phone itself: the music goes on with another app in front, and with the screen off"
@@ -136,10 +137,12 @@ echo "screen off" | tee -a "$R/steps.txt"
 adb shell input keyevent 26
 sleep 5; awake "phone, 5s after power"
 sleep 55; awake "phone, 60s after power"
-echo "media buttons with the screen off: next, pause, play" | tee -a "$R/steps.txt"
-adb shell input keyevent 87; sleep 25
-adb shell input keyevent 127; sleep 8
-adb shell input keyevent 126; sleep 15
+echo "media buttons with the screen off, the way a headset or a car sends them: next, pause, play" | tee -a "$R/steps.txt"
+adb shell cmd media_session dispatch next 2>&1 | tail -1 | tee -a "$R/steps.txt"; sleep 25
+adb shell cmd media_session dispatch pause 2>&1 | tail -1 | tee -a "$R/steps.txt"; sleep 8
+adb shell cmd media_session dispatch play 2>&1 | tail -1 | tee -a "$R/steps.txt"; sleep 15
+echo "the same as plain key presses: next" | tee -a "$R/steps.txt"
+adb shell input keyevent 87; sleep 20
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 3
 echo "back to the app" | tee -a "$R/steps.txt"
 adb shell am start -n $PKG/.MainActivity | tee -a "$R/steps.txt"

@@ -38,6 +38,7 @@ class PlaybackService : Service() {
 
         fun stop(context: Context) {
             if (!running) return
+            running = false
             try {
                 context.stopService(Intent(context, PlaybackService::class.java))
             } catch (e: Exception) {
