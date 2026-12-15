@@ -30,6 +30,8 @@ for i in $(seq 1 30); do
 done
 adb logcat -c
 
+# QUICK=true: only the steps for the switch, the live channels and the media buttons.
+if [ "${QUICK:-}" != "true" ]; then
 log "1. open on the car screen with the test video"
 adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://et-tube.pages.dev/test.html" | tee -a "$R/steps.txt"
 sleep 30
@@ -83,10 +85,14 @@ adb shell input keyevent 26
 sleep 12; awake "phone only, 12s after power"
 jlog 7-phone-only
 
+fi
 export UI_DIR="$R"
 UI() { python3 tools/ui.py "$@" | tee -a "$R/steps.txt"; }
 
 log "7b. the switch, a live channel, and the media buttons (steering wheel)"
+# The stand-in car screen is drawn over the top of the phone and swallows taps there: remove it.
+adb shell settings put global overlay_display_devices null
+sleep 5
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
 adb shell am force-stop $PKG
 adb logcat -c
@@ -98,6 +104,7 @@ sleep 12
 UI dump l2-list
 UI tap 'Euronews'
 sleep 25; shot l3-channel
+adb shell dumpsys media_session | grep -E "ETTube|state=PlaybackState|active=" | head -8 | tee -a "$R/steps.txt"
 adb shell input keyevent 87; sleep 20; shot l4-next
 adb shell input keyevent 88; sleep 15; shot l5-previous
 adb shell input keyevent 85; sleep 4; adb shell input keyevent 85; sleep 4
@@ -105,7 +112,7 @@ UI tap 'CNEWS Prime'; sleep 1
 adb shell input keyevent 4; sleep 2
 UI tap '^CNEWS'
 sleep 25; shot l6-cnews
-UI tap '^YouTube$'
+UI tapclass '^YouTube$' TextView
 sleep 12
 UI dump l7-back-to-youtube
 jlog 7b-live
@@ -118,6 +125,7 @@ sleep 35; shot l8-song
 adb shell input keyevent 87; sleep 20; shot l9-next-song
 jlog 7c-youtube-next
 
+if [ "${QUICK:-}" != "true" ]; then
 log "8. update from inside the app (a test file that always says: newer)"
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
 adb shell am force-stop $PKG
@@ -156,6 +164,7 @@ UI tap '^next$'
 sleep 15
 UI dump g2-after-next
 jlog 9-signin
+fi
 
 adb logcat -d -t 4000 2>/dev/null | grep -iE "AndroidRuntime|FATAL EXCEPTION|ettube.*(denied|not allowed|SecurityException)" | tail -80 > "$R/problems.txt" || true
 log "done"

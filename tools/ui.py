@@ -36,7 +36,8 @@ def nodes(xml):
         x1, y1, x2, y2 = map(int, b.groups())
         label = html.unescape(a.get('text') or a.get('content-desc') or '').strip()
         out.append({'label': label, 'x': (x1 + x2) // 2, 'y': (y1 + y2) // 2,
-                    'checked': a.get('checked'), 'pkg': a.get('package', '')})
+                    'checked': a.get('checked'), 'pkg': a.get('package', ''),
+                    'cls': a.get('class', '')})
     return out
 
 
@@ -52,10 +53,10 @@ def dump(name):
         print(f"  | {n['label'][:90]}{mark}")
 
 
-def tap(pattern):
+def tap(pattern, cls=''):
     rx = re.compile(pattern, re.I)
     for n in nodes(layout()):
-        if n['label'] and rx.search(n['label']):
+        if n['label'] and rx.search(n['label']) and cls in n['cls']:
             sh('adb', 'shell', 'input', 'tap', str(n['x']), str(n['y']))
             print(f"  tapped: {n['label'][:60]}")
             return True
@@ -78,5 +79,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if cmd == 'tap':
         sys.exit(0 if tap(sys.argv[2]) else 1)
+    if cmd == 'tapclass':
+        sys.exit(0 if tap(sys.argv[2], sys.argv[3]) else 1)
     if cmd == 'scrolltap':
         sys.exit(0 if scrolltap(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 8) else 1)

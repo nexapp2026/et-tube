@@ -120,7 +120,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash tools/emulator-test.sh
+          script: QUICK=${{ contains(github.event.head_commit.message, '[quick]') }} bash tools/emulator-test.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
