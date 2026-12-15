@@ -13,6 +13,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.hardware.display.DisplayManager
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
@@ -216,6 +217,43 @@ class MainActivity : Activity() {
 
     /** True while the app is in use on the car screen; false once it has really left it. */
     private var onCarSession = false
+
+    /*
+     * Sound in the background. When the app leaves the car screen while something is playing (the
+     * navigation is opened, or the car starts moving and Android Auto hides the app), the picture is
+     * gone and the sound goes on. It stops when the car is disconnected, or with the pause button.
+     */
+    private var playing = false
+    private var soundOnly = false
+    private var userPaused = false
+
+    private val keepSound = Runnable {
+        if (soundOnly && !userPaused) web.evaluateJavascript(
+            "document.querySelectorAll('video').forEach(function(v){try{if(v.paused&&!v.ended)v.play()}catch(e){}})",
+            null
+        )
+    }
+
+    private val displays = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {
+            if (displayId == Display.DEFAULT_DISPLAY) return
+            // The car screen is gone: the car was disconnected. Everything stops.
+            Journal.add("car screen removed: sound off")
+            stopSound()
+        }
+    }
+
+    private fun stopSound() {
+        soundOnly = false
+        handler.removeCallbacks(keepSound)
+        web.evaluateJavascript(
+            "document.querySelectorAll('video').forEach(function(v){try{v.pause()}catch(e){}})",
+            null
+        )
+        PlaybackService.stop(this)
+    }
 
     private val flushJournal = object : Runnable {
         override fun run() {
@@ -444,6 +482,11 @@ class MainActivity : Activity() {
             registerReceiver(screenEvents, filter)
         }
 
+        try {
+            (getSystemService(DISPLAY_SERVICE) as DisplayManager).registerDisplayListener(displays, handler)
+        } catch (e: Exception) {
+        }
+
         if (savedInstanceState == null) {
             web.loadUrl(startUrl(intent))
         } else {
@@ -557,10 +600,18 @@ class MainActivity : Activity() {
 
     private fun media(cmd: String) {
         Journal.add("media key $cmd")
+        if (cmd == "pause") userPaused = true else if (cmd == "play") userPaused = false
         web.evaluateJavascript("window.__etMedia&&window.__etMedia('$cmd')", null)
     }
 
     private fun setPlayback(playing: Boolean) {
+        this.playing = playing
+        if (playing) userPaused = false
+        // On the car screen, the first sound also starts the service that lets it go on in the background.
+        if (playing && onCarSession) {
+            PlaybackService.token = session?.sessionToken
+            PlaybackService.start(this)
+        }
         try {
             session?.setPlaybackState(
                 PlaybackState.Builder()
@@ -668,6 +719,11 @@ class MainActivity : Activity() {
         Journal.add("onStart ${state()}")
         onCarSession = displayId() != Display.DEFAULT_DISPLAY
         handler.removeCallbacks(closeDim)
+        handler.removeCallbacks(keepSound)
+        if (soundOnly) Journal.add("back on screen: picture again")
+        soundOnly = false
+        // The app came back on the phone itself after the car: the sound in the background ends.
+        if (!onCarSession && PlaybackService.running) stopSound()
         // Six hours at most, so a forgotten session can never drain the battery for days.
         try {
             wakeLock?.acquire(6 * 60 * 60 * 1000L)
@@ -710,7 +766,16 @@ class MainActivity : Activity() {
         val phoneScreenOn = power.isInteractive
         val onPhone = displayId() == Display.DEFAULT_DISPLAY
         Journal.add("onStop ${state()}")
-        if (phoneScreenOn || onPhone) {
+        if (!onPhone && phoneScreenOn && playing && !userPaused && PlaybackService.running) {
+            // Left the car screen while playing: the picture is gone, the sound goes on.
+            Journal.add("left the car screen: sound stays on")
+            soundOnly = true
+            onCarSession = false
+            handler.postDelayed(closeDim, 3000)
+            // If the player stopped itself because its picture is hidden, it is started again.
+            handler.postDelayed(keepSound, 1500)
+            handler.postDelayed(keepSound, 5000)
+        } else if (phoneScreenOn || onPhone) {
             /*
              * Stopped with the phone's screen on: the app really left the screen (the car started
              * moving, or another app was opened). The video stops, and so does everything else.
@@ -758,6 +823,11 @@ class MainActivity : Activity() {
             if (wakeLock?.isHeld == true) wakeLock?.release()
         } catch (e: Exception) {
         }
+        try {
+            (getSystemService(DISPLAY_SERVICE) as DisplayManager).unregisterDisplayListener(displays)
+        } catch (e: Exception) {
+        }
+        PlaybackService.stop(this)
         try {
             session?.release()
         } catch (e: Exception) {

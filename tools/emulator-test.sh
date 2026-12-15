@@ -89,6 +89,33 @@ fi
 export UI_DIR="$R"
 UI() { python3 tools/ui.py "$@" | tee -a "$R/steps.txt"; }
 
+log "7a. another app takes the car screen (the navigation): the sound must go on"
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://et-tube.pages.dev/test.html" | tee -a "$R/steps.txt"
+sleep 25
+acts 7a-before
+adb shell am start --display "$CAR" -n com.android.settings/.Settings 2>&1 | tail -2 | tee -a "$R/steps.txt"
+sleep 4
+adb shell am start --display "$CAR" -a android.intent.action.MAIN -c android.intent.category.SECONDARY_HOME 2>&1 | tail -2 | tee -a "$R/steps.txt"
+sleep 45
+shot 7a-other-app; acts 7a-other-app
+adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground|foregroundId" | head -4 | tee -a "$R/steps.txt"
+echo "pause then play with the media button, in the background" | tee -a "$R/steps.txt"
+adb shell input keyevent 127; sleep 8
+adb shell input keyevent 126; sleep 22
+echo "back to the app on the car screen" | tee -a "$R/steps.txt"
+adb shell am start --display "$CAR" -n $PKG/.MainActivity | tee -a "$R/steps.txt"
+sleep 12; shot 7a-back; acts 7a-back
+adb shell am start --display "$CAR" -n com.android.settings/.Settings 2>&1 | tail -1 | tee -a "$R/steps.txt"
+sleep 15
+echo "car disconnected (its screen removed): the sound must stop" | tee -a "$R/steps.txt"
+adb shell settings put global overlay_display_devices null
+sleep 25
+adb shell dumpsys activity services $PKG | grep -E "ServiceRecord|isForeground" | head -4 | tee -a "$R/steps.txt"
+jlog 7a-background
+
 log "7b. the switch, a live channel, and the media buttons (steering wheel)"
 # The stand-in car screen is drawn over the top of the phone and swallows taps there: remove it.
 adb shell settings put global overlay_display_devices null

@@ -12,6 +12,11 @@
     <!-- Lets the app install its own updates from its site (Android asks the owner once). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Lets the sound go on while the navigation is on the car screen instead of the app. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <!--
@@ -51,6 +56,12 @@
             android:showWhenLocked="true"
             android:taskAffinity="com.nexapp.ettube.dim"
             android:turnScreenOn="true" />
+
+        <!-- Sound only, while the app is not on the car screen. -->
+        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- Android's answer while installing an update of the app. -->
         <receiver
