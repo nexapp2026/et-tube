@@ -75,7 +75,10 @@ class MainActivity : Activity() {
      * screen (the bottom of the picture and the controls fall off it), and its full-screen mode leaves
      * black bands on both sides.
      *   - On the page: the player is never taller than the screen, the whole picture stays visible.
-     *   - In full screen: the picture covers the whole screen, edge to edge.
+     *   - In full screen: the picture fills the whole screen and nothing is cut, so it is stretched a
+     *     little. A picture of a very different shape (an upright video) keeps its own shape instead
+     *     (class ettube-natural). These rules must stay stronger than the page rules above: when they
+     *     were weaker (1.0.31) the full-screen picture shrank to the page's player height.
      * Only on a video's own page (class ettube-watch, set by the page script): elsewhere the site keeps
      * an empty player, and a height on it was a black box over the library that blocked all touches.
      * 48px is the height of the site's top bar. Checked on the live site at 1200x480.
@@ -89,10 +92,19 @@ class MainActivity : Activity() {
           html.ettube-watch #player-container-id video.html5-main-video {
             height: calc(100vh - 48px) !important; object-fit: contain !important; top: 0 !important; }
         }
-        :fullscreen #movie_player video.html5-main-video,
-        #player-container-id:fullscreen video.html5-main-video {
-          position: fixed !important; left: 0 !important; top: 0 !important;
-          width: 100vw !important; height: 100vh !important; object-fit: cover !important; }
+        html:root:root:root:fullscreen video.html5-main-video.html5-main-video,
+        html:root:root:root :fullscreen video.html5-main-video.html5-main-video,
+        html:root:root:root:fullscreen #player-container-id video.html5-main-video,
+        html:root:root:root :fullscreen #movie_player video.html5-main-video,
+        html:root:root:root #player-container-id:fullscreen video.html5-main-video,
+        html:root:root:root #movie_player:fullscreen video.html5-main-video {
+          position: fixed !important; left: 0 !important; top: 0 !important; transform: none !important;
+          width: 100vw !important; height: 100vh !important; object-fit: fill !important; }
+        html.ettube-natural:root:root:root:root:fullscreen #player-container-id video.html5-main-video,
+        html.ettube-natural:root:root:root:root :fullscreen #movie_player video.html5-main-video,
+        html.ettube-natural:root:root:root:root #player-container-id:fullscreen video.html5-main-video,
+        html.ettube-natural:root:root:root:root #movie_player:fullscreen video.html5-main-video {
+          object-fit: contain !important; }
         ytm-promoted-video-renderer, ytm-promoted-sparkles-web-renderer, ytm-promoted-sparkles-text-search-renderer,
         ytm-companion-slot, ytm-companion-ad-renderer, ad-slot-renderer, ytm-ad-slot-renderer,
         .ytp-ad-overlay-container, .ytp-ad-message-container, #player-ads { display: none !important; }
@@ -116,6 +128,11 @@ class MainActivity : Activity() {
               var d = document.documentElement; if (!d) return;
               var on = location.pathname.indexOf('/watch') === 0 || /\/live$/.test(location.pathname);
               if (d.classList.contains('ettube-watch') !== on) d.classList.toggle('ettube-watch', on);
+              var v = document.querySelector('video.html5-main-video');
+              var r = v && v.videoHeight && window.innerHeight ?
+                (window.innerWidth / window.innerHeight) / (v.videoWidth / v.videoHeight) : 1;
+              var natural = r > 1.5 || r < 0.67;
+              if (d.classList.contains('ettube-natural') !== natural) d.classList.toggle('ettube-natural', natural);
             };
             mark(); setInterval(mark, 150);
             window.addEventListener('popstate', mark, true);
