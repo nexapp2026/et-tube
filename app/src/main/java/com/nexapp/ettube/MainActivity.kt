@@ -76,15 +76,17 @@ class MainActivity : Activity() {
      * black bands on both sides.
      *   - On the page: the player is never taller than the screen, the whole picture stays visible.
      *   - In full screen: the picture covers the whole screen, edge to edge.
+     * Only on a video's own page (class ettube-watch, set by the page script): elsewhere the site keeps
+     * an empty player, and a height on it was a black box over the library that blocked all touches.
      * 48px is the height of the site's top bar. Checked on the live site at 1200x480.
      */
     private val wideScreenCss = """
         @media (min-aspect-ratio: 3/2) {
-          html:not(:fullscreen) #player-container-id,
-          html:not(:fullscreen) #player-container-id #player,
-          html:not(:fullscreen) #player-container-id #movie_player {
+          html.ettube-watch:not(:fullscreen) #player-container-id,
+          html.ettube-watch:not(:fullscreen) #player-container-id #player,
+          html.ettube-watch:not(:fullscreen) #player-container-id #movie_player {
             height: calc(100vh - 48px) !important; padding-bottom: 0 !important; }
-          #player-container-id video.html5-main-video {
+          html.ettube-watch #player-container-id video.html5-main-video {
             height: calc(100vh - 48px) !important; object-fit: contain !important; top: 0 !important; }
         }
         :fullscreen #movie_player video.html5-main-video,
@@ -109,6 +111,15 @@ class MainActivity : Activity() {
           var say = function(s){ try { ETJ.ev(String(s)); } catch(e){} };
           var real = null;
           try { real = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState'); } catch(e){}
+          if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+            var mark = function(){
+              var d = document.documentElement; if (!d) return;
+              var on = location.pathname.indexOf('/watch') === 0 || /\/live$/.test(location.pathname);
+              if (d.classList.contains('ettube-watch') !== on) d.classList.toggle('ettube-watch', on);
+            };
+            mark(); setInterval(mark, 150);
+            window.addEventListener('popstate', mark, true);
+          }
           var realState = function(){ try { return real.get.call(document); } catch(e){ return '?'; } };
           try {
             Object.defineProperty(document, 'hidden', { get: function(){ return false; }, configurable: true });
