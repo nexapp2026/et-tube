@@ -128,3 +128,5 @@ jobs:
           name: emulator-report
           path: report
           retention-days: 7
+
+# Public repository since 15.12.2026: these runs are not counted in the account minutes.
