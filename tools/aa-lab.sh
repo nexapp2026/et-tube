@@ -162,6 +162,7 @@ awake() { echo "$1: $(adb shell dumpsys power | grep -E 'mWakefulness=' | tr -d 
 where() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 topResumed | grep -oE "Display #[0-9]+|[a-z.]+/[A-Za-z.]+" | tr '\n' ' '; echo; }
 say "open E.T Tube from Android Auto's own app list"
 adb logcat -c
+adb logcat -G 16M 2>/dev/null || true   # room for several minutes of log
 oncar() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 "ettube/.MainActivity" | grep -oE "Display #[0-9]+" | grep -qv "#0$"; }
 OK=0
 for n in 1 2 3 4; do
@@ -172,6 +173,11 @@ for n in 1 2 3 4; do
   if oncar; then OK=1; break; fi
   adb shell am force-stop com.nexapp.ettube
 done
+if [ "$OK" != 1 ] && [ -n "${CARD:-}" ]; then
+  say "the icon was not found by its picture: opening the app on the car screen directly"
+  adb shell am start --display "$CARD" -n com.nexapp.ettube/.MainActivity 2>&1 | tail -2
+  sleep 12; oncar && OK=1
+fi
 shot t2-app-opened; UI dump t2-phone
 where
 if [ "$OK" != 1 ]; then
@@ -182,6 +188,55 @@ fi
 adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
 say "Android's one-time note about full screen: press Got it, as the driver would"
 tap_img got-it 0.75; sleep 3; shot t2b-after-got-it
+say "STABILITY 1: a live channel with sound on the car screen, three minutes, nothing touched"
+adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" 2>&1 | tail -1
+sleep 30; shot s1-channel; where; cover s1-channel
+ghp() { adb shell "ps -A -o PID,NAME 2>/dev/null | grep -E 'gearhead|nexapp.ettube'" | tr -d '\r' | awk '{printf "%s=%s ", $2, $1}'; }
+ndisp() { adb shell dumpsys display | grep -cE 'DisplayDeviceInfo\{"'; }
+starts() { grep -c "head unit start" "$L/dhu-out.txt"; }
+life() { adb logcat -d -s ETTube 2>/dev/null | grep -cE "onStop|onStart|onPause|onResume|onCreate|config |dim asked|woke the phone"; }
+P0="$(ghp)"; S0=$(starts); L0=$(life); N0=$(ndisp)
+echo "at start: processes [$P0] head-unit-starts=$S0 displays=$N0 our-lifecycle-lines=$L0"
+mkdir -p /tmp/flick
+for n in $(seq 1 90); do
+  sleep 2
+  geo; DISPLAY=:99 import -window root -crop "$GEO" +repage "/tmp/flick/f$(printf %03d $n).png" 2>/dev/null
+  if [ $((n % 15)) = 0 ]; then
+    cp "/tmp/flick/f$(printf %03d $n).png" "$L/s2-quiet-$n.png"
+    echo "t+$((n*2))s: processes [$(ghp)] head-unit=$(pgrep -c desktop-head-un || true) starts=$(starts) displays=$(ndisp) lifecycle=$(life)"
+  fi
+done
+python3 - <<'PY'
+import glob, cv2
+files = sorted(glob.glob('/tmp/flick/f*.png'))
+dark = []; prev = None; jumps = []
+for f in files:
+    g = cv2.imread(f, cv2.IMREAD_GRAYSCALE)
+    if g is None: dark.append(f[-8:-4] + '?'); continue
+    lit = float((g > 24).mean())
+    if lit < 0.10: dark.append(f[-8:-4])
+    # the launcher bar or another screen taking over shows as a big jump in the lit area
+    if prev is not None and abs(lit - prev) > 0.35: jumps.append((f[-8:-4], round(prev, 2), round(lit, 2)))
+    prev = lit
+print(f"pictures taken: {len(files)}  nearly black: {len(dark)} {dark[:12]}  sudden changes: {len(jumps)} {jumps[:8]}")
+PY
+echo "at end:   processes [$(ghp)] head-unit-starts=$(starts) displays=$(ndisp) our-lifecycle-lines=$(life)"
+[ "$P0" = "$(ghp)" ] && echo "STABLE: no process restarted" || echo "CHANGED: a process restarted (was [$P0])"
+[ "$S0" = "$(starts)" ] && echo "STABLE: the head unit never reconnected" || echo "CHANGED: the head unit reconnected"
+[ "$L0" = "$(life)" ] && echo "STABLE: our app was never stopped or restarted" || echo "CHANGED: our app went through stop/start"
+ticks() { echo "$1: $(adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c32-140)"; }
+ticks "after three minutes"
+
+say "STABILITY 2: back to Android Auto's own screen and into the app again, three times"
+for r in 1 2 3; do
+  tap_img apps-dots || tap_img apps-split; sleep 15; shot "s3-left-$r"; ticks "round $r, away"
+  echo "round $r away: processes [$(ghp)] starts=$(starts) displays=$(ndisp)"
+  tap_img ettube-icon 0.75; sleep 12; shot "s3-back-$r"; where
+  echo "round $r back: processes [$(ghp)] starts=$(starts) displays=$(ndisp)"
+done
+adb logcat -d -s ETTube 2>/dev/null | cut -c32-170 | grep -E "left the|back on|sound|onStop|onStart|dim|woke|config|removed|moved" | tail -40
+[ "$S0" = "$(starts)" ] && echo "STABLE: the head unit never reconnected" || echo "CHANGED: the head unit reconnected"
+
 say "play the test video on the car screen"
 adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test.html" 2>&1 | tail -2
 sleep 12; shot t3-video; where; cover t3-video
@@ -211,6 +266,8 @@ say "what Android Auto wrote about our app and about the screen"
 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|focus|video|PROJECTION|disconnect|screen|power|lock|ParkedApp|parked|launch" | cut -c32-240 | awk '!seen[$0]++' | tail -60
 adb logcat -d 2>/dev/null | grep -E "FATAL EXCEPTION|ANR in|has died" | cut -c32-200 | tail -12
 
+say "Android Auto's own log: words about dropping or restarting the link"
+adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR|GH_|CAR_)[A-Za-z_.]*[ ]*:" | grep -iE "disconnect|reconnect|teardown|tear down|session (end|stop)|projection (stop|end)|byebye|connection lost|restart" | cut -c20-220 | awk '!seen[substr($0,14)]++' | tail -25
 say "what the phone says about the connection"
 adb shell cmd statusbar expand-notifications; sleep 2; UI dump p10-notifications; adb shell cmd statusbar collapse
 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR|GH_|CAR_)[A-Za-z_.]*[ ]*:" | cut -c32-230 | awk '!seen[$0]++' | tail -90 > "$L/aa-logcat.txt"
