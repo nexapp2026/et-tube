@@ -170,12 +170,12 @@ class CallBanner(private val activity: Activity, private val root: FrameLayout, 
 
     private fun show() {
         hide()
-        title = line(30f, 0xFFFFFFFF.toInt(), true)
-        detail = line(20f, 0xFFD8CFBF.toInt(), false).apply { visibility = View.GONE }
+        title = line(42f, 0xFFFFFFFF.toInt(), true)
+        detail = line(28f, 0xFFD8CFBF.toInt(), false).apply { visibility = View.GONE }
         val box = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            minimumWidth = dp(340)
+            minimumWidth = dp(460)
             setPadding(dp(32), dp(14), dp(32), dp(16))
             background = GradientDrawable().apply {
                 cornerRadius = dp(20).toFloat()
@@ -184,7 +184,7 @@ class CallBanner(private val activity: Activity, private val root: FrameLayout, 
             }
             // Above the full-screen video, whichever of the two came last.
             translationZ = dp(40).toFloat()
-            addView(line(16f, 0xFFE0A526.toInt(), true).apply { text = "שיחה נכנסת" })
+            addView(line(20f, 0xFFE0A526.toInt(), true).apply { text = "שיחה נכנסת" })
             addView(title)
             addView(detail)
             setOnClickListener { hide() }

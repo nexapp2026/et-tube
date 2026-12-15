@@ -12,17 +12,21 @@ adb shell content insert --uri $C/raw_contacts --bind account_type:n: --bind acc
 ID=$(adb shell content query --uri $C/raw_contacts --projection _id | grep -oE "_id=[0-9]+" | tail -1 | cut -d= -f2)
 adb shell content insert --uri $C/data --bind raw_contact_id:i:$ID --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:TestCaller
 adb shell content insert --uri $C/data --bind raw_contact_id:i:$ID --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:0501234567
+adb shell settings put global hide_error_dialogs 1
 adb shell settings put global overlay_display_devices 1280x550/160; sleep 6
 CAR=$(adb shell dumpsys display | grep -oE "mDisplayId=[0-9]+" | cut -d= -f2 | sort -n | tail -1 | tr -d '\r')
 adb logcat -c
 adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews"
 sleep 30; adb shell input -d "$CAR" tap 600 270; sleep 4
 shot 0-before; echo "before $(bright)" | tee -a "$R/steps.txt"
-adb emu gsm call 0501234567; sleep 5; shot 1-contact; echo "ringing $(bright)" | tee -a "$R/steps.txt"
-adb emu gsm cancel 0501234567; sleep 4; shot 2-ended; echo "ended $(bright)" | tee -a "$R/steps.txt"
-adb emu gsm call 0529876543; sleep 5; shot 3-unknown
-adb emu gsm accept 0529876543; sleep 3; shot 4-answered
-adb emu gsm cancel 0529876543; sleep 3
+st() { adb shell dumpsys telephony.registry | grep -m1 -oE "mCallState=[0-9]"; }
+# Rings until the emulated phone itself says it is ringing (the first call after a start can get lost).
+ring() { for n in 1 2 3; do adb emu gsm call $1; for k in 1 2 3 4 5 6; do sleep 1; [ "$(st)" = "mCallState=1" ] && { echo "$1 rings (try $n, ${k}s)" | tee -a "$R/steps.txt"; return; }; done; echo "$1: try $n, the phone did not ring: $(st)" | tee -a "$R/steps.txt"; adb emu gsm cancel $1; sleep 2; done; }
+ring 0501234567; sleep 3; shot 1-contact; echo "ringing $(bright)" | tee -a "$R/steps.txt"
+adb emu gsm cancel 0501234567; sleep 8; shot 2-ended; echo "ended $(bright) $(st)" | tee -a "$R/steps.txt"
+ring 0529876543; sleep 3; shot 3-unknown
+adb emu gsm accept 0529876543; sleep 3; shot 4-answered; echo "answered $(bright) $(st)" | tee -a "$R/steps.txt"
+adb emu gsm cancel 0529876543; sleep 10; shot 4b-after
 # The question on the phone, as the owner will see it.
 adb shell am force-stop $PKG; adb shell settings put global overlay_display_devices null; sleep 2
 adb shell pm revoke $PKG android.permission.READ_CALL_LOG
