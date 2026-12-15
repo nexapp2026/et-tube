@@ -8,6 +8,8 @@ L=lab
 mkdir -p "$L"
 GH=com.google.android.projection.gearhead
 say() { echo "=== $*"; }
+# The cloud phone itself sometimes dies. Then nothing more can be learnt: stop at once, do not wait.
+alive_or_stop() { [ -n "$STAGE_TEST" ] || return 0; adb get-state 2>/dev/null | grep -q device && return 0; sleep 20; adb get-state 2>/dev/null | grep -q device && return 0; echo "=== THE CLOUD PHONE DIED (not the app): stopping here" | tee -a "$L/steps.txt"; pkill desktop-head-un || true; pkill Xvfb || true; exit 0; }
 UI() { python3 tools/ui.py "$@"; }
 # The usual first-run questions: answer whichever is on screen, a few rounds.
 answer() {
@@ -195,9 +197,10 @@ fi
 adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
 say "Android's one-time note about full screen: press Got it, as the driver would"
 tap_img got-it 0.75; sleep 3; shot t2b-after-got-it
+STAGE_TEST=1
 say "STABILITY 1: a live channel with sound on the car screen, three minutes, nothing touched"
 adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" 2>&1 | tail -1
-sleep 30; shot s1-channel; where; cover s1-channel
+sleep 30; alive_or_stop; shot s1-channel; where; cover s1-channel
 ghp() { adb shell "ps -A -o PID,NAME 2>/dev/null | grep -E 'gearhead|nexapp.ettube'" | tr -d '\r' | awk '{printf "%s=%s ", $2, $1}'; }
 ndisp() { adb shell dumpsys display | grep -cE 'DisplayDeviceInfo\{"'; }
 starts() { grep -c "head unit start" "$L/dhu-out.txt"; }
@@ -234,8 +237,10 @@ echo "at end:   processes [$(ghp)] head-unit-starts=$(starts) displays=$(ndisp) 
 ticks() { echo "$1: $(adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c32-140)"; }
 ticks "after three minutes"
 
+alive_or_stop
 say "STABILITY 2: back to Android Auto's own screen and into the app again, three times"
 for r in 1 2 3; do
+  alive_or_stop
   # The app fills the whole car screen, so Android Auto's bar is hidden: the car's own Home key leaves it.
   echo "keycode home" > /tmp/dhu-in; sleep 15; shot "s3-left-$r"; where; ticks "round $r, away"
   echo "round $r away: processes [$(ghp)] starts=$(starts) displays=$(ndisp)"
@@ -246,6 +251,7 @@ done
 adb logcat -d -s ETTube 2>/dev/null | cut -c32-170 | grep -E "left the|back on|sound|onStop|onStart|dim|woke|config|removed|moved" | tail -40
 [ "$S0" = "$(starts)" ] && echo "STABLE: the head unit never reconnected" || echo "CHANGED: the head unit reconnected"
 
+alive_or_stop
 say "play the test video on the car screen"
 adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test.html" 2>&1 | tail -2
 sleep 12; shot t3-video; where; cover t3-video
