@@ -30,14 +30,14 @@ ring 0501234567; sleep 3; shot 1-contact; echo "ringing $(bright)" | tee -a "$R/
 adb emu gsm cancel 0501234567; sleep 8; shot 2-ended; echo "ended $(bright) $(st)" | tee -a "$R/steps.txt"
 ring 0529876543; sleep 3; shot 3-unknown
 adb emu gsm accept 0529876543; sleep 3; shot 4-answered; echo "answered $(bright) $(st)" | tee -a "$R/steps.txt"
-adb emu gsm cancel 0529876543; sleep 10; shot 4b-after
+adb emu gsm cancel 0529876543; sleep 15; shot 4b-after
 # Calls of an app such as WhatsApp.
 fake() { adb shell am broadcast -n com.nexapp.fakecall/.Post --es do "$1" > /dev/null; }
 echo "--- app calls" | tee -a "$R/steps.txt"
 fake message; sleep 4; shot 6-message
 fake new; sleep 4; shot 7-app; echo "app rings $(bright)" | tee -a "$R/steps.txt"
 fake talk; sleep 4; shot 8-app-talk; echo "app talk $(bright)" | tee -a "$R/steps.txt"
-fake end; sleep 4; echo "app end $(bright)" | tee -a "$R/steps.txt"
+fake end; sleep 12; echo "app end $(bright)" | tee -a "$R/steps.txt"
 fake old; sleep 4; shot 9-app-old; fake end; sleep 4; shot 9b-app-end
 # The question on the phone, as the owner will see it.
 adb shell am force-stop $PKG; adb shell settings put global overlay_display_devices null; sleep 2

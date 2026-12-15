@@ -699,19 +699,29 @@ class MainActivity : Activity() {
     /* A call stops the video. When the call is over, a video that was playing goes on by itself. */
     private var pausedAt = 0L
     private var resumeAfterCall = false
+    private var resumeTries = 0
 
     private fun onCall(active: Boolean) {
         handler.removeCallbacks(afterCall)
         if (active) resumeAfterCall = !userPaused &&
             (resumeAfterCall || playing || (pausedAt > 0 && SystemClock.elapsedRealtime() - pausedAt < 3000))
-        else if (resumeAfterCall) handler.postDelayed(afterCall, 1500)
+        else if (resumeAfterCall) {
+            resumeTries = 0
+            handler.postDelayed(afterCall, 1500)
+        }
     }
 
-    private val afterCall = Runnable {
-        resumeAfterCall = false
-        if (!userPaused && !playing && !webPaused) {
-            Journal.add("call: over, the video goes on")
+    /* The phone may hold the sound a few seconds longer and stop the video again: five tries at most. */
+    private val afterCall = object : Runnable {
+        override fun run() {
+            if (userPaused || playing || webPaused || resumeTries >= 5) {
+                resumeAfterCall = false
+                return
+            }
+            resumeTries++
+            Journal.add("call: over, the video goes on ($resumeTries)")
             web.evaluateJavascript("window.__etMedia&&window.__etMedia('play')", null)
+            handler.postDelayed(this, 2500)
         }
     }
 
