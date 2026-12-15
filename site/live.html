@@ -19,6 +19,21 @@
   #screen { position: absolute; top: 58px; left: 0; right: 0; bottom: 0; }
   #screen video, #screen iframe { width: 100%; height: 100%; border: 0; background: #000; object-fit: contain; }
   #msg { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: #c9c2b2; font-size: 17px; padding: 0 20px; }
+  #screen { overflow: hidden; }
+  #catch { display: none; position: absolute; inset: 0; z-index: 2; }
+  #bar { z-index: 3; }
+  #fit { display: none !important; }
+  /* A screen much wider than television (the car, a phone on its side): the picture takes all of it, the
+     buttons lie over it and go away by themselves. A tap brings them back. */
+  @media (min-aspect-ratio: 8/5) {
+    #screen { top: 0; }
+    #bar { background: linear-gradient(to bottom, rgba(0,0,0,.85), rgba(0,0,0,.45)); border: 0; transition: opacity .25s; }
+    #fit { display: inline-flex !important; }
+    #stage.quiet #bar { opacity: 0; pointer-events: none; }
+    #stage.quiet #catch { display: block; }
+    #stage.cover video { object-fit: cover; }
+    #stage.cover iframe { position: absolute; left: 0; top: 50%; height: 56.25vw; transform: translateY(-50%); }
+  }
   body.playing { overflow: hidden; }
   body.playing #stage { display: block; }
 </style>
@@ -33,16 +48,40 @@
   <div id="bar">
     <button id="back">חזרה לערוצים</button>
     <b id="title"></b>
+    <button id="fit"></button>
     <button id="prev" aria-label="הערוץ הקודם"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM17 4h2.5v16H17z"/></svg>הקודם</button>
     <button id="next" aria-label="הערוץ הבא">הבא<svg viewBox="0 0 24 24"><path d="M19 4L9 12l10 8zM4.5 4H7v16H4.5z"/></svg></button>
   </div>
   <div id="screen"><div id="msg"></div></div>
+  <div id="catch"></div>
 </div>
 <script src="/hls.min.js"></script>
 <script src="/channels.js"></script>
 <script>
 var screenBox = document.getElementById('screen'), msg = document.getElementById('msg'), title = document.getElementById('title');
 var hls = null, node = null, current = -1;
+
+// The picture: filling the whole screen (a little is cut at the top and bottom), or all of it with black sides.
+var stage = document.getElementById('stage'), fit = document.getElementById('fit'), quiet = null, leftFull = false;
+var wide = window.matchMedia('(min-aspect-ratio: 8/5)');
+function setFit(cover) {
+  stage.classList.toggle('cover', cover);
+  fit.textContent = cover ? 'תמונה שלמה' : 'מסך מלא';
+  try { localStorage.setItem('fit', cover ? 'cover' : 'whole'); } catch (e) {}
+}
+(function () { var f = null; try { f = localStorage.getItem('fit'); } catch (e) {} setFit(f !== 'whole'); })();
+function showBar() {
+  stage.classList.remove('quiet'); clearTimeout(quiet);
+  quiet = setTimeout(function () { if (current >= 0) stage.classList.add('quiet'); }, 5000);
+}
+// Full screen hides the app's menu too. It only works from a tap.
+function goFull() {
+  if (!wide.matches || leftFull || document.fullscreenElement || !stage.requestFullscreen) return;
+  try { var p = stage.requestFullscreen(); if (p) p.catch(function () {}); } catch (e) {}
+}
+document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && current >= 0) leftFull = true; showBar(); });
+document.getElementById('catch').addEventListener('click', function () { goFull(); showBar(); });
+fit.addEventListener('click', function () { setFit(!stage.classList.contains('cover')); goFull(); showBar(); });
 
 function stop() {
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
@@ -62,6 +101,7 @@ function play(c) {
   current = ZAP.indexOf(c);
   document.body.classList.add('playing');
   title.textContent = c.name;
+  showBar();
   if (c.kind === 'dm') {
     node = document.createElement('iframe');
     // Dailymotion's own player (the one its site uses).
@@ -73,6 +113,7 @@ function play(c) {
   msg.textContent = 'טוען…';
   var v = node = document.createElement('video');
   v.controls = true; v.autoplay = true; v.playsInline = true;
+  v.setAttribute('controlslist', 'nofullscreen noremoteplayback'); v.disablePictureInPicture = true;
   var clear = function () { if (v.currentTime > 0 && msg.textContent === 'טוען…') msg.textContent = ''; };
   v.addEventListener('playing', clear); v.addEventListener('timeupdate', clear);
   screenBox.appendChild(v);
@@ -111,7 +152,7 @@ function card(c) {
   var l = document.createElement('span'); l.className = 'live'; l.appendChild(document.createElement('i')); l.appendChild(document.createTextNode('LIVE'));
   nm.appendChild(n); lg.appendChild(l);
   b.appendChild(lg); b.appendChild(nm);
-  b.addEventListener('click', function () { history.pushState({ playing: 1 }, ''); play(c); });
+  b.addEventListener('click', function () { history.pushState({ playing: 1 }, ''); play(c); if (c.kind !== 'yt') { leftFull = false; goFull(); } });
   return b;
 }
 function show(i) {
@@ -151,7 +192,10 @@ document.getElementById('prev').addEventListener('click', function () { window.e
   if (c) { history.pushState({ playing: 1 }, ''); play(c); }
 })();
 document.getElementById('back').addEventListener('click', function () { history.back(); });
-window.addEventListener('popstate', stop);
+window.addEventListener('popstate', function () {
+  stop();
+  if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+});
 </script>
 </body>
 </html>
