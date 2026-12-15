@@ -4,7 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -31,6 +33,8 @@ import kotlin.concurrent.thread
 
 /**
  * Who is calling, over the video on the car screen.
+ *
+ * Ordinary calls come from the phone itself, calls of WhatsApp and the like from [CallNotices].
  *
  * Android Auto does not show an incoming call over the app, and the phone is dimmed to black while the
  * car plays. So the app says it itself: the name from the contacts and the number, on top of
@@ -60,6 +64,10 @@ class CallBanner(
     private var registered = false
 
     private var inCall = false
+    private var phoneActive = false
+    /** Calls of other apps (WhatsApp): which are going on, and which of them is ringing on screen. */
+    private val appCalls = HashSet<String>()
+    private var appRinging: String? = null
 
     /*
      * Two ways of hearing about a call. The direct one (a listener on each SIM) is immediate. The
@@ -93,29 +101,70 @@ class CallBanner(
 
     /** [number]: null when Android did not say, empty when the caller hides it. */
     private fun changed(state: Int, number: String?) {
-        val active = state != TelephonyManager.CALL_STATE_IDLE
-        if (active != inCall) {
-            inCall = active
-            DimActivity.current?.lightUp(active)
-            onCall(active)
-        }
+        phoneActive = state != TelephonyManager.CALL_STATE_IDLE
+        refresh()
         if (state != TelephonyManager.CALL_STATE_RINGING) {
-            if (ringing) Journal.add("call: no longer ringing")
-            ringing = false
-            hide()
+            if (ringing) {
+                Journal.add("call: no longer ringing")
+                ringing = false
+                hide()
+            }
             return
         }
         if (!ringing) {
             ringing = true
             Journal.add("call: ringing onCar=${onCar()}")
-            if (onCar()) show()
+            appRinging = null
+            if (onCar()) show("שיחה נכנסת")
         }
         if (number != null && card != null) {
             if (number.isBlank()) title.text = "מספר חסוי" else fill(number)
         }
     }
 
+    private fun refresh() {
+        val active = phoneActive || appCalls.isNotEmpty()
+        if (active == inCall) return
+        inCall = active
+        DimActivity.current?.lightUp(active)
+        onCall(active)
+    }
+
+    fun appRings(key: String, who: String, app: String) {
+        // The same notification comes again and again while it rings: one banner, not a blinking one.
+        val again = key in appCalls
+        appCalls.add(key)
+        refresh()
+        if (again || ringing) return
+        Journal.add("call: an app rings onCar=${onCar()}")
+        if (!onCar()) return
+        appRinging = key
+        show(if (app.isBlank()) "שיחה נכנסת" else "שיחה נכנסת ב-\u2068$app\u2069")
+        if (who.isNotBlank()) title.text = who
+    }
+
+    fun appTalks(key: String) {
+        appCalls.add(key)
+        refresh()
+        // Some apps replace the ringing notice with another one, under another name.
+        if (appRinging != null) {
+            appRinging = null
+            hide()
+        }
+    }
+
+    fun appEnded(key: String) {
+        appCalls.remove(key)
+        if (appRinging == key) {
+            Journal.add("call: the app no longer rings")
+            appRinging = null
+            hide()
+        }
+        refresh()
+    }
+
     fun start() {
+        CallNotices.listener = this
         val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
         try {
             // Only Android itself can send this message, so it is safe to listen to it openly.
@@ -160,6 +209,7 @@ class CallBanner(
     }
 
     fun stop() {
+        if (CallNotices.listener === this) CallNotices.listener = null
         hide()
         for ((phone, l) in listeners) try {
             @Suppress("DEPRECATION")
@@ -178,7 +228,11 @@ class CallBanner(
 
     /** On the phone only: asks for the three permissions, once per opening and three times at most. */
     fun askOnPhone() {
-        if (asked || permissions.all { granted(it) }) return
+        if (asked) return
+        if (permissions.all { granted(it) }) {
+            askForApps()
+            return
+        }
         val prefs = activity.getSharedPreferences("ettube", Context.MODE_PRIVATE)
         val times = prefs.getInt("asked_calls", 0)
         if (times >= 3) return
@@ -200,6 +254,60 @@ class CallBanner(
                     if (refused) activity.startActivity(
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}"))
                     ) else activity.requestPermissions(permissions, 8)
+                }
+                .setNegativeButton("לא עכשיו", null)
+                .show()
+        } catch (e: Exception) {
+            Journal.add("call: could not ask ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun hearsApps(): Boolean = try {
+        (activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .isNotificationListenerAccessGranted(ComponentName(activity, CallNotices::class.java))
+    } catch (e: Exception) {
+        true
+    }
+
+    /*
+     * WhatsApp calls need the notifications. Android blocks that switch for an app that did not come
+     * from a store, until the owner himself allows it on the app's page: the second button goes there.
+     */
+    private fun askForApps() {
+        if (Build.VERSION.SDK_INT < 27 || hearsApps()) return
+        val prefs = activity.getSharedPreferences("ettube", Context.MODE_PRIVATE)
+        val times = prefs.getInt("asked_app_calls", 0)
+        if (times >= 6) return
+        asked = true
+        prefs.edit().putInt("asked_app_calls", times + 1).apply()
+        try {
+            AlertDialog.Builder(activity)
+                .setTitle("גם שיחות WhatsApp")
+                .setMessage(
+                    "1. לחץ \"להפעיל\" והדלק את המתג של E.T Tube.\n\n" +
+                        "2. אם הטלפון חוסם: חזור לכאן ולחץ \"הטלפון חוסם\". בדף שנפתח לחץ על שלוש הנקודות " +
+                        "למעלה, ואז \u2068Autoriser les paramètres restreints\u2069. אחר כך פתח שוב את E.T Tube " +
+                        "ולחץ \"להפעיל\".\n\n" +
+                        "האפליקציה מסתכלת רק על שיחות. הודעות לא נקראות, לא נשמרות ולא נשלחות."
+                )
+                .setPositiveButton("להפעיל") { _, _ ->
+                    asked = false
+                    val me = ComponentName(activity, CallNotices::class.java).flattenToString()
+                    try {
+                        if (Build.VERSION.SDK_INT < 30) throw IllegalStateException()
+                        activity.startActivity(
+                            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, me)
+                        )
+                    } catch (e: Exception) {
+                        activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    }
+                }
+                .setNeutralButton("הטלפון חוסם") { _, _ ->
+                    asked = false
+                    activity.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}"))
+                    )
                 }
                 .setNegativeButton("לא עכשיו", null)
                 .show()
@@ -244,7 +352,7 @@ class CallBanner(
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    private fun show() {
+    private fun show(heading: String) {
         hide()
         title = line(42f, 0xFFFFFFFF.toInt(), true)
         detail = line(28f, 0xFFD8CFBF.toInt(), false).apply { visibility = View.GONE }
@@ -260,7 +368,7 @@ class CallBanner(
             }
             // Above the full-screen video, whichever of the two came last.
             translationZ = dp(40).toFloat()
-            addView(line(20f, 0xFFE0A526.toInt(), true).apply { text = "שיחה נכנסת" })
+            addView(line(20f, 0xFFE0A526.toInt(), true).apply { text = heading })
             addView(title)
             addView(detail)
             setOnClickListener { hide() }

@@ -703,7 +703,7 @@ class MainActivity : Activity() {
     private fun onCall(active: Boolean) {
         handler.removeCallbacks(afterCall)
         if (active) resumeAfterCall = !userPaused &&
-            (playing || (pausedAt > 0 && SystemClock.elapsedRealtime() - pausedAt < 3000))
+            (resumeAfterCall || playing || (pausedAt > 0 && SystemClock.elapsedRealtime() - pausedAt < 3000))
         else if (resumeAfterCall) handler.postDelayed(afterCall, 1500)
     }
 

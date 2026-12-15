@@ -62,6 +62,20 @@ jobs:
           ETTUBE_VERSION: 1.0.${{ github.run_number }}
         run: gradle assembleRelease --no-daemon
 
+      # A stand-in for WhatsApp, for the test of the caller banner only.
+      - name: Assemble the fake calling app
+        if: ${{ contains(github.event.head_commit.message, '[call-test]') }}
+        env:
+          ETTUBE_FAKECALL: '1'
+        run: gradle :fakecall:assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ contains(github.event.head_commit.message, '[call-test]') }}
+        with:
+          name: fakecall
+          path: fakecall/build/outputs/apk/debug/fakecall-debug.apk
+          retention-days: 1
+
       - name: Prepare the download page
         run: |
           cp app/build/outputs/apk/release/app-release.apk site/ET-Tube.apk
@@ -105,6 +119,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ET-Tube-apk
+
+      - uses: actions/download-artifact@v4
+        if: ${{ contains(github.event.head_commit.message, '[call-test]') }}
+        with:
+          name: fakecall
 
       - name: Enable KVM
         run: |
