@@ -4,5 +4,11 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <application android:label="FakeCall">
         <receiver android:name=".Post" android:exported="true" />
+        <!-- Stands in for the Google accounts of a real phone (test of the account list). -->
+        <receiver android:name=".AddAccounts" android:exported="true" />
+        <service android:name=".Accounts" android:exported="true">
+            <intent-filter><action android:name="android.accounts.AccountAuthenticator" /></intent-filter>
+            <meta-data android:name="android.accounts.AccountAuthenticator" android:resource="@xml/accounts" />
+        </service>
     </application>
 </manifest>

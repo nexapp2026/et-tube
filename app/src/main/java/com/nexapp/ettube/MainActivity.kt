@@ -1,5 +1,6 @@
 package com.nexapp.ettube
 
+import android.accounts.AccountManager
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityOptions
@@ -561,6 +562,7 @@ class MainActivity : Activity() {
                 // Web pages stay here. Anything else (intent://, market://, vnd.youtube:) would try
                 // to leave for another app on the phone, which is not what a car screen wants.
                 val scheme = request.url.scheme ?: ""
+                if (request.isForMainFrame && pickAccount(request.url)) return true
                 return scheme != "http" && scheme != "https"
             }
 
@@ -668,6 +670,59 @@ class MainActivity : Activity() {
             asked.startsWith("https://et-tube.pages.dev/") ||
             asked.startsWith("https://accounts.google.com/")
         return if (allowed) asked else home
+    }
+
+    /*
+     * Google's page is about to ask for an e-mail address. On the phone, Android's own list of the
+     * Google accounts already on it is shown instead, and the page opens with the chosen one filled
+     * in. The password, or the approval on the phone, stays between the owner and Google.
+     */
+    private val PICK_ACCOUNT = 21
+    private var signInPage: String? = null
+    private var typeItInstead = false
+
+    private fun pickAccount(url: android.net.Uri): Boolean {
+        if (url.host != "accounts.google.com" || url.path?.endsWith("/signin/identifier") != true) return false
+        if (displayId() != Display.DEFAULT_DISPLAY || url.getQueryParameter("Email") != null) return false
+        if (typeItInstead) {
+            typeItInstead = false
+            return false
+        }
+        if (signInPage != null) return true
+        return try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(
+                AccountManager.newChooseAccountIntent(null, null, arrayOf("com.google"), null, null, null, null),
+                PICK_ACCOUNT
+            )
+            signInPage = url.toString()
+            Journal.add("sign in: list of accounts shown")
+            true
+        } catch (e: Exception) {
+            Journal.add("sign in: no list ${e.javaClass.simpleName}")
+            false
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_ACCOUNT) return
+        val page = signInPage ?: return
+        signInPage = null
+        val email = data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+        if (resultCode == RESULT_OK && !email.isNullOrBlank()) {
+            // Never the address itself in the journal.
+            Journal.add("sign in: account chosen")
+            web.loadUrl(android.net.Uri.parse(page).buildUpon().appendQueryParameter("Email", email).build().toString())
+        } else {
+            // Closed without choosing: Google's page as it is, to type another address.
+            Journal.add("sign in: no account chosen")
+            typeItInstead = true
+            web.loadUrl(page)
+            handler.postDelayed({ typeItInstead = false }, 5000)
+        }
     }
 
     private fun applyWideScreenCss() {

@@ -64,13 +64,13 @@ jobs:
 
       # A stand-in for WhatsApp, for the test of the caller banner only.
       - name: Assemble the fake calling app
-        if: ${{ contains(github.event.head_commit.message, '[call-test]') }}
+        if: ${{ contains(github.event.head_commit.message, '[call-test]') || contains(github.event.head_commit.message, '[signin-test]') }}
         env:
           ETTUBE_FAKECALL: '1'
         run: gradle :fakecall:assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
-        if: ${{ contains(github.event.head_commit.message, '[call-test]') }}
+        if: ${{ contains(github.event.head_commit.message, '[call-test]') || contains(github.event.head_commit.message, '[signin-test]') }}
         with:
           name: fakecall
           path: fakecall/build/outputs/apk/debug/fakecall-debug.apk
@@ -121,7 +121,7 @@ jobs:
           name: ET-Tube-apk
 
       - uses: actions/download-artifact@v4
-        if: ${{ contains(github.event.head_commit.message, '[call-test]') }}
+        if: ${{ contains(github.event.head_commit.message, '[call-test]') || contains(github.event.head_commit.message, '[signin-test]') }}
         with:
           name: fakecall
 
@@ -134,12 +134,13 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          # The sign-in test brings its own accounts of the Google kind: a phone without Google services.
+          target: ${{ contains(github.event.head_commit.message, '[signin-test]') && 'default' || 'google_apis' }}
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: QUICK=${{ contains(github.event.head_commit.message, '[quick]') }} bash tools/${{ contains(github.event.head_commit.message, '[call-test]') && 'call-test' || contains(github.event.head_commit.message, '[update-test]') && 'update-test' || 'emulator-test' }}.sh
+          script: QUICK=${{ contains(github.event.head_commit.message, '[quick]') }} bash tools/${{ contains(github.event.head_commit.message, '[call-test]') && 'call-test' || contains(github.event.head_commit.message, '[update-test]') && 'update-test' || contains(github.event.head_commit.message, '[signin-test]') && 'signin-test' || 'emulator-test' }}.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
