@@ -15,6 +15,9 @@ hasnot() { if grep -q "$2" "$R/$1.xml"; then say "FAIL $1: $3"; else say "PASS $
 LOGIN="https://accounts.google.com/ServiceLogin?service=youtube&hl=en&continue=https%3A%2F%2Fm.youtube.com%2F"
 
 log "install"
+# The cloud phone's own home screen sometimes hangs and covers everything with its message.
+adb shell settings put global hide_error_dialogs 1
+sleep 20
 adb install -r ET-Tube.apk | tee -a "$R/steps.txt"
 adb install -r fakecall-debug.apk | tee -a "$R/steps.txt"
 for p in POST_NOTIFICATIONS READ_PHONE_STATE READ_CALL_LOG READ_CONTACTS; do adb shell pm grant $PKG android.permission.$p; done
