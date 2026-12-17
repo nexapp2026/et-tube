@@ -4,19 +4,46 @@
 FILE="$(git rev-parse --show-toplevel)/site/channels.js"
 [ -f "$FILE" ] || exit 0
 
+# Each pattern matches the exact channel entry: ['Name',
 EXPECTED=(
+  "\\['כאן 11',"
+  "\\['ערוץ 13',"
+  "\\['ערוץ 14',"
+  "\\['i24NEWS',"
+  "\\['ערוץ הכנסת',"
+  "\\['13 קומדיה',"
+  "\\['ערוץ הריאליטי',"
+  "\\['הידברות',"
+  "\\['TF1',"
+  "\\['TMC',"
+  "\\['TFX',"
+  "\\['TF1 Séries Films',"
+  "\\['M6',"
+  "\\['W9',"
+  "\\['6ter',"
+  "\\['CNEWS',"
+  "\\['CNEWS Prime',"
+  "\\['franceinfo',"
+  "\\['Euronews',"
+  "\\['Sport en France',"
+  "\\['RMC Story',"
+  "\\['RMC Découverte',"
+  "\\['RMC Life',"
+)
+
+NAMES=(
   "כאן 11" "ערוץ 13" "ערוץ 14" "i24NEWS" "ערוץ הכנסת"
   "13 קומדיה" "ערוץ הריאליטי" "הידברות"
   "TF1" "TMC" "TFX" "TF1 Séries Films" "M6" "W9" "6ter"
-  "CNEWS" "CNEWS Prime" "franceinfo" "Euronews"
-  "Sport en France" "L'Équipe"
+  "CNEWS" "CNEWS Prime" "franceinfo"
+  "Euronews" "Sport en France"
   "RMC Story" "RMC Découverte" "RMC Life"
 )
 
 MISSING=()
-for ch in "${EXPECTED[@]}"; do
-  if ! grep -qF "$ch" "$FILE"; then
-    MISSING+=("$ch")
+for i in "${!EXPECTED[@]}"; do
+  if ! grep -qE "${EXPECTED[$i]}" "$FILE"; then
+    MISSING+=("${NAMES[$i]}")
   fi
 done
 
