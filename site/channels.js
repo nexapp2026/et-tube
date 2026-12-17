@@ -1,6 +1,7 @@
 // Every address here is the channel's own free live stream (its site, its YouTube or its Dailymotion).
 var KAN = 'https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/';
 var CF = '/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/';
+var EU = 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/';
 // name, kind, colour, player, address and, for long segments only, how many seconds to stay
 // behind the live edge. (franceinfo: YouTube's embedded live is sharper but stops every 40 seconds, so Dailymotion.)
 var CHANNELS = {
@@ -15,6 +16,13 @@ var CHANNELS = {
     ['הידברות', 'יהדות', '#2a9d8f', 'hls', 'https://htv-live.cybercdn.live/HidabrootIL/Live97/playlist.m3u8']
   ],
   fr: [
+    ['TF1', 'Généraliste', '#003399', 'hls', EU + 'tf1/live.livx/playlist.m3u8'],
+    ['TMC', 'Divertissement', '#009999', 'hls', EU + 'tmc_fr/live.livx/playlist.m3u8'],
+    ['TFX', 'Divertissement', '#cc0066', 'hls', EU + 'tfx/live.livx/playlist.m3u8'],
+    ['TF1 Séries Films', 'Séries', '#2d1b69', 'hls', EU + 'tf1_series_films/live.livx/playlist.m3u8'],
+    ['M6', 'Généraliste', '#f47920', 'hls', EU + 'm6_fr/live.livx/playlist.m3u8'],
+    ['W9', 'Divertissement', '#d4005c', 'hls', EU + 'w9_fr/live.livx/playlist.m3u8'],
+    ['6ter', 'Famille', '#7ab648', 'hls', EU + '6ter_fr/live.livx/playlist.m3u8'],
     ['CNEWS', 'Info', '#e63946', 'dm', 'x3b68jn'],
     ['CNEWS Prime', 'Info', '#e63946', 'dm', 'x9u4hka'],
     ['franceinfo', 'Info', '#ffd60a', 'dm', 'x9rji6o'],
@@ -31,6 +39,8 @@ var CHANNELS = {
 var LOGO = {
   'כאן 11': 'kan11.png', 'ערוץ 13': 'ch13.png', 'ערוץ 14': 'ch14.png', 'i24NEWS': 'i24.png', 'ערוץ הכנסת': 'knesset.png',
   '13 קומדיה': 'ch13.png', 'ערוץ הריאליטי': 'reality.png', 'הידברות': 'hidabroot.png',
+  'TF1': 'tf1.png', 'TMC': 'tmc.png', 'TFX': 'tfx.png', 'TF1 Séries Films': 'tf1sf.png',
+  'M6': 'm6.png', 'W9': 'w9.png', '6ter': '6ter.png',
   'CNEWS': 'cnews.png', 'CNEWS Prime': 'cnews.png', 'franceinfo': 'franceinfo.png', 'Sport en France': 'sportenfrance.png',
   'Euronews': 'euronews.png', "L'Équipe": 'lequipe.png', 'RMC Life': 'rmclife.jpg',
 };
