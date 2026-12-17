@@ -20,26 +20,44 @@ import kotlin.concurrent.thread
 /**
  * Updates the app from its own site, without going back to the browser.
  *
- * When the app is opened on the phone (never on the car screen), it asks the site which build is
- * the newest. If it is newer than the one installed, a short question offers to update; the owner
- * says yes, the new version is downloaded and Android's own install screen asks for the last tap.
+ * Every time the app comes on the phone's screen (never on the car screen), it asks the site which
+ * build is the newest. If it is newer than the one installed, a short question offers to update; the
+ * owner says yes, the new version is downloaded and Android's own install screen asks for the last
+ * tap. The question comes back at every return to the app until the update is really installed.
  */
 object Updater {
 
     private const val SITE = "https://et-tube.pages.dev/"
 
-    @Volatile private var checkedThisRun = false
+    @Volatile private var checking = false
     @Volatile private var busy = false
+
+    /** The question now on screen, and the screen it belongs to. */
+    private var question: AlertDialog? = null
+    private var askedOn: Activity? = null
+
+    /** The screen in front now: the app may be closed and opened again while the site is answering. */
+    private var front: Activity? = null
+
+    /** The test file given by the automatic tests, kept for the returns to the app that follow. */
+    private var testUrl: String? = null
 
     /** An update waiting for the owner to allow installs from this app in Android's settings. */
     private var waitingApk: String? = null
 
-    /** Called when the app is shown on the phone. [testInfo] lets the automatic tests use a test file. */
-    fun check(activity: Activity, testInfo: String? = null) {
+    /**
+     * Called when the app is in front on the phone. [cameBack] is true when it was just opened or
+     * brought back on screen, and false when only a small window over it was closed.
+     * [testInfo] lets the automatic tests use a test file.
+     */
+    fun check(activity: Activity, cameBack: Boolean, testInfo: String? = null) {
+        front = activity
         resumeIfAllowed(activity)
-        if (checkedThisRun && testInfo == null) return
-        checkedThisRun = true
-        val infoUrl = testInfo?.takeIf { it.startsWith(SITE) } ?: (SITE + "version.json")
+        testInfo?.takeIf { it.startsWith(SITE) }?.let { testUrl = it }
+        if (!cameBack || checking || busy) return
+        if (question?.isShowing == true && askedOn === activity) return
+        checking = true
+        val infoUrl = testUrl ?: (SITE + "version.json")
         thread(name = "ettube-update-check") {
             try {
                 val info = JSONObject(read(infoUrl))
@@ -48,13 +66,27 @@ object Updater {
                 val apk = SITE + info.optString("apk", "ET-Tube.apk").trimStart('/')
                 val mine = installedBuild(activity)
                 Journal.add("update check mine=$mine newest=$newest")
-                if (newest > mine || testInfo != null) {
-                    activity.runOnUiThread { offer(activity, version, apk) }
+                if (newest > mine) {
+                    activity.runOnUiThread { front?.let { offer(it, version, apk) } }
                 }
             } catch (e: Exception) {
                 Journal.add("update check failed ${e.javaClass.simpleName}")
+            } finally {
+                checking = false
             }
         }
+    }
+
+    /** The screen is going away: its question goes with it, and the next screen asks again. */
+    fun forget(activity: Activity) {
+        if (front === activity) front = null
+        if (askedOn !== activity) return
+        try {
+            question?.dismiss()
+        } catch (e: Exception) {
+        }
+        question = null
+        askedOn = null
     }
 
     private fun installedBuild(context: Context): Long {
@@ -78,8 +110,10 @@ object Updater {
     }
 
     private fun offer(activity: Activity, version: String, apk: String) {
-        if (activity.isFinishing || activity.isDestroyed) return
-        AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        if (activity.isFinishing || activity.isDestroyed || busy) return
+        askedOn?.let { forget(it) }
+        askedOn = activity
+        question = AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("יש גרסה חדשה של E.T Tube")
             .setMessage(if (version.isNotEmpty()) "גרסה $version מוכנה. לעדכן עכשיו?" else "לעדכן עכשיו?")
             .setPositiveButton("עדכן") { _, _ -> start(activity, apk) }
@@ -138,10 +172,8 @@ object Updater {
                 val installer = app.packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
                 params.setAppPackageName(app.packageName)
-                // After the first update done from here, Android may install the next ones without asking again.
-                if (Build.VERSION.SDK_INT >= 31) {
-                    params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-                }
+                // Never ask Android to install without its own question: Samsung refuses the whole update
+                // then ("Self update is blocked by unknown source package", 17.12.2026).
                 val id = installer.createSession(params)
                 installer.openSession(id).use { session ->
                     file.inputStream().use { input ->

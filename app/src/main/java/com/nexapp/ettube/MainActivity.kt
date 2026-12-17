@@ -375,6 +375,9 @@ class MainActivity : Activity() {
     /** True when the app was last shown on the car screen. */
     private var wasOnCar = false
 
+    /** Just opened or brought back on screen: the moment to ask about a waiting update. */
+    private var cameBack = false
+
     /** The number of the car screen the app was last shown on (-1: never on a car screen). */
     private var carDisplay = -1
 
@@ -952,6 +955,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         Journal.add("onStart ${state()}")
+        cameBack = true
         onCarSession = displayId() != Display.DEFAULT_DISPLAY
         handler.removeCallbacks(closeDim)
         handler.removeCallbacks(keepSound)
@@ -992,7 +996,8 @@ class MainActivity : Activity() {
         if (displayId() == Display.DEFAULT_DISPLAY && !askForNotifications()) callBanner.askOnPhone()
         // Updates are offered on the phone only, never on the car screen.
         if (displayId() == Display.DEFAULT_DISPLAY) {
-            Updater.check(this, intent?.getStringExtra("ettube_update_info"))
+            Updater.check(this, cameBack, intent?.getStringExtra("ettube_update_info"))
+            cameBack = false
             intent?.removeExtra("ettube_update_info")
         }
     }
@@ -1090,6 +1095,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         Journal.add("onDestroy finishing=$isFinishing")
+        Updater.forget(this)
         callBanner.stop()
         handler.removeCallbacksAndMessages(null)
         try {
