@@ -7,10 +7,15 @@ on:
     paths-ignore:
       - '**.md'
       # The Android Auto lab is started by hand and publishes nothing: it must not rebuild the app.
-      - 'tools/aa-lab.sh'
-      - 'tools/ui.py'
-      - '.github/workflows/aa-lab.yml'
+      # Neither do the test scripts and this file: a new version would ask the owner to update for nothing.
+      - 'tools/**'
+      - '.github/workflows/**'
+  # Started by hand: builds and tests, and publishes nothing. test = [signin-test], [update-test]...
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'Which test, as in the commit messages'
+        default: '[signin-test]'
 
 concurrency:
   group: build
@@ -64,13 +69,13 @@ jobs:
 
       # A stand-in for WhatsApp, for the test of the caller banner only.
       - name: Assemble the fake calling app
-        if: ${{ contains(github.event.head_commit.message, '[call-test]') || contains(github.event.head_commit.message, '[signin-test]') }}
+        if: ${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[call-test]') || contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[signin-test]') }}
         env:
           ETTUBE_FAKECALL: '1'
         run: gradle :fakecall:assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
-        if: ${{ contains(github.event.head_commit.message, '[call-test]') || contains(github.event.head_commit.message, '[signin-test]') }}
+        if: ${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[call-test]') || contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[signin-test]') }}
         with:
           name: fakecall
           path: fakecall/build/outputs/apk/debug/fakecall-debug.apk
@@ -93,6 +98,7 @@ jobs:
           retention-days: 7
 
       - name: Publish
+        if: ${{ github.event_name == 'push' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -110,7 +116,7 @@ jobs:
   # "[no-test]" in the commit message skips it (a change of pictures or texts), to save minutes.
   emulator:
     needs: build
-    if: ${{ !contains(github.event.head_commit.message, '[no-test]') }}
+    if: ${{ !contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[no-test]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -121,7 +127,7 @@ jobs:
           name: ET-Tube-apk
 
       - uses: actions/download-artifact@v4
-        if: ${{ contains(github.event.head_commit.message, '[call-test]') || contains(github.event.head_commit.message, '[signin-test]') }}
+        if: ${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[call-test]') || contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[signin-test]') }}
         with:
           name: fakecall
 
@@ -135,12 +141,12 @@ jobs:
         with:
           api-level: 35
           # The sign-in test brings its own accounts of the Google kind: a phone without Google services.
-          target: ${{ contains(github.event.head_commit.message, '[signin-test]') && 'default' || 'google_apis' }}
+          target: ${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[signin-test]') && 'default' || 'google_apis' }}
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: QUICK=${{ contains(github.event.head_commit.message, '[quick]') }} bash tools/${{ contains(github.event.head_commit.message, '[call-test]') && 'call-test' || contains(github.event.head_commit.message, '[update-test]') && 'update-test' || contains(github.event.head_commit.message, '[signin-test]') && 'signin-test' || 'emulator-test' }}.sh
+          script: QUICK=${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[quick]') }} bash tools/${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[call-test]') && 'call-test' || contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[update-test]') && 'update-test' || contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[signin-test]') && 'signin-test' || 'emulator-test' }}.sh
 
       - uses: actions/upload-artifact@v4
         if: always()

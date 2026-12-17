@@ -26,23 +26,25 @@ adb logcat -c
 
 log "1. from YouTube itself: the sign-in button"
 adb shell "am start -n $PKG/.MainActivity -d 'https://m.youtube.com/feed/library'" > /dev/null; sleep 30
-UI dump s1-youtube; UI tap 'not now|לא עכשיו'; sleep 1
-UI tap '^sign in$'; sleep 12; UI dump s1-list
+UI tap '^לא עכשיו$'; sleep 6; UI dump s1-youtube
+for i in 1 2 3; do UI tap '^sign in$' && break; sleep 4; done
+sleep 12; UI dump s1-list
 has s1-list 'lab.one.7731' "the phone's accounts are offered"
 
 log "2. choose the second account"
-UI tap 'lab.two.7731'; sleep 2; UI tap '^ok$'; sleep 20; UI dump s2-google
+UI tap 'lab.two.7731'; sleep 2; UI tap '^ok$'; sleep 20; UI tap '^לא עכשיו$' && sleep 4; UI dump s2-google
 has s2-google 'lab.two.7731' "Google's page has the chosen address"
 
 log "3. next: Google looks the address up (it does not exist), and does not refuse the app"
 UI tap '^next$'; sleep 15; UI dump s3-next
+has s3-next "find your Google Account\|Enter your password" "Google answered about the address"
 hasnot s3-next 'may not be secure' "the app is accepted as a browser"
 
 log "4. straight to the sign-in page, closed without choosing: the page to type in"
 adb shell am force-stop $PKG
 adb shell "am start -n $PKG/.MainActivity -d '$LOGIN'" > /dev/null; sleep 20; UI dump s4-list
 has s4-list 'lab.one.7731' "offered again"
-adb shell input keyevent 4; sleep 15; UI dump s4-typed
+adb shell input keyevent 4; sleep 12; UI tap '^לא עכשיו$'; sleep 5; UI dump s4-typed
 hasnot s4-typed 'lab.one.7731' "list gone"
 has s4-typed 'accounts.google\|Email or phone\|Create account' "Google's own page is there"
 
