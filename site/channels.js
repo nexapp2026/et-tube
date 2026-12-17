@@ -44,7 +44,7 @@ var LOGO = {
   'CNEWS': 'cnews.png', 'CNEWS Prime': 'cnews.png', 'franceinfo': 'franceinfo.png', 'Sport en France': 'sportenfrance.png',
   'Euronews': 'euronews.png', "L'Équipe": 'lequipe.png', 'RMC Life': 'rmclife.jpg',
 };
-var DARK = { 'ערוץ הריאליטי': 1 };
+var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1 };
 // What each filter button shows.
 var KIND = { 'חדשות': 'news', 'Info': 'news', 'Sport': 'sport' };
 var ALL = [];
