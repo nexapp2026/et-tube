@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Validates that all expected channels are present in channels.js.
+# Run by the pre-commit hook to prevent accidental channel removal.
+FILE="$(git rev-parse --show-toplevel)/site/channels.js"
+[ -f "$FILE" ] || exit 0
+
+EXPECTED=(
+  "כאן 11" "ערוץ 13" "ערוץ 14" "i24NEWS" "ערוץ הכנסת"
+  "13 קומדיה" "ערוץ הריאליטי" "הידברות"
+  "TF1" "TMC" "TFX" "TF1 Séries Films" "M6" "W9" "6ter"
+  "CNEWS" "CNEWS Prime" "franceinfo" "Euronews"
+  "Sport en France" "L'Équipe"
+  "RMC Story" "RMC Découverte" "RMC Life"
+)
+
+MISSING=()
+for ch in "${EXPECTED[@]}"; do
+  if ! grep -qF "$ch" "$FILE"; then
+    MISSING+=("$ch")
+  fi
+done
+
+if [ ${#MISSING[@]} -gt 0 ]; then
+  echo ""
+  echo "  ⛔ ערוצים חסרים ב-channels.js:"
+  for m in "${MISSING[@]}"; do
+    echo "     - $m"
+  done
+  echo ""
+  echo "  channels.js מוגן. אם באמת צריך לשנות — Elie חייב לבקש במפורש."
+  echo ""
+  exit 1
+fi
