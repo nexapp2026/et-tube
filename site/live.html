@@ -124,7 +124,35 @@ function play(c) {
     screenBox.appendChild(node); shapeFrame();
     return;
   }
+  if (c.name === 'M6') { playNative(c); return; }
   playHls(c, 0);
+}
+
+function playNative(c) {
+  var v = node = document.createElement('video');
+  v.controls = true; v.playsInline = true;
+  v.setAttribute('controlslist', 'nofullscreen noremoteplayback'); v.disablePictureInPicture = true;
+  screenBox.appendChild(v);
+  msg.textContent = 'טוען…';
+  var src = c.src.replace(/playlist\.m3u8$/, 'playlist.m3u8?bitrate=692000&audioId=1&videoId=16');
+  v.src = src; v.autoplay = true;
+  var tries = 0;
+  v.addEventListener('playing', function () { msg.textContent = ''; });
+  v.addEventListener('waiting', function () { msg.textContent = 'ממתין לנתונים…'; });
+  v.addEventListener('error', function () {
+    if (++tries < 3) { setTimeout(function () { v.src = src; v.play().catch(function () {}); }, 2000); }
+    else { msg.textContent = 'הערוץ לא נטען. מנסה שוב…'; setTimeout(function () { stop(); play(c); }, 4000); }
+  });
+  v.play().catch(function () {});
+  var last = -1, stall = 0;
+  guard = setInterval(function () {
+    if (node !== v) return;
+    if (v.currentTime !== last && v.currentTime > 0) { last = v.currentTime; stall = 0; return; }
+    if (v.paused && v.currentTime > 0) { stall = 0; return; }
+    stall++;
+    if (stall === 5) msg.textContent = 'האינטרנט חלש, ממשיך עוד רגע…';
+    if (stall >= 30) { stall = 0; v.src = src; v.play().catch(function () {}); }
+  }, 1000);
 }
 
 /*
