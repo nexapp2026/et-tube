@@ -24,6 +24,16 @@
   .btn.danger { border-color: #e63946; color: #e63946; }
   .btn.danger:active { background: #e63946; color: #fff; }
   .ver { margin-top: 32px; text-align: center; color: var(--mut); font-size: 13px; }
+  #chlist { list-style: none; padding: 0; margin: 0; }
+  #chlist li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--card);
+               border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; touch-action: none; }
+  #chlist li.drag { opacity: .5; border-color: var(--gold); }
+  #chlist li.over { border-top: 3px solid var(--gold); }
+  #chlist li .chname { flex: 1; font-size: 14px; }
+  #chlist li .handle { color: var(--mut); font-size: 20px; cursor: grab; padding: 0 4px; user-select: none; }
+  #chlist li .chlogo { width: 36px; height: 24px; object-fit: contain; border-radius: 4px; background: var(--plate); }
+  #chlist li .chlogo.d { background: #23202a; }
+  .order-reset { margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -46,6 +56,13 @@
 </div>
 
 <div class="section">
+  <h2>סדר ערוצים</h2>
+  <p style="font-size:13px;color:var(--mut);margin:0 0 10px">גרור ⠿ כדי לשנות את הסדר</p>
+  <ul id="chlist"></ul>
+  <button class="btn order-reset" id="resetOrder">חזרה לסדר המקורי</button>
+</div>
+
+<div class="section">
   <h2>נתונים</h2>
   <div class="row">
     <div><span>איפוס ערוצים מועדפים</span><small>מתחיל את הרשימה מחדש</small></div>
@@ -59,8 +76,116 @@
 
 <div class="ver" id="ver">E.T Tube</div>
 
+<script src="/channels.js"></script>
 <script>
 (function () {
+  // Channel order
+  var list = document.getElementById('chlist');
+  var order = null;
+  try { order = JSON.parse(localStorage.getItem('channel_order')); } catch (e) {}
+  var names = ALL.map(function (c) { return c.name; });
+  if (order && order.length === names.length) {
+    names = order;
+  }
+
+  function save() {
+    try { localStorage.setItem('channel_order', JSON.stringify(names)); } catch (e) {}
+  }
+
+  function buildList() {
+    list.innerHTML = '';
+    names.forEach(function (name, idx) {
+      var c = ALL.filter(function (x) { return x.name === name; })[0];
+      var li = document.createElement('li');
+      li.setAttribute('draggable', 'true');
+      li.dataset.idx = idx;
+
+      var handle = document.createElement('span');
+      handle.className = 'handle';
+      handle.textContent = '\u2807';
+
+      if (LOGO[name]) {
+        var img = document.createElement('img');
+        img.className = 'chlogo' + (DARK[name] ? ' d' : '');
+        img.src = '/logo/' + LOGO[name];
+        li.appendChild(handle);
+        li.appendChild(img);
+      } else {
+        li.appendChild(handle);
+      }
+
+      var span = document.createElement('span');
+      span.className = 'chname';
+      span.textContent = name;
+      li.appendChild(span);
+
+      // Drag events
+      li.addEventListener('dragstart', function (e) {
+        dragIdx = idx;
+        li.classList.add('drag');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      li.addEventListener('dragend', function () { li.classList.remove('drag'); });
+      li.addEventListener('dragover', function (e) { e.preventDefault(); li.classList.add('over'); });
+      li.addEventListener('dragleave', function () { li.classList.remove('over'); });
+      li.addEventListener('drop', function (e) {
+        e.preventDefault();
+        li.classList.remove('over');
+        if (dragIdx === idx) return;
+        var item = names.splice(dragIdx, 1)[0];
+        names.splice(idx, 0, item);
+        save();
+        buildList();
+      });
+
+      // Touch drag
+      var ty = 0;
+      li.addEventListener('touchstart', function (e) {
+        if (e.target !== handle && e.target.parentNode !== handle) return;
+        dragIdx = idx;
+        ty = e.touches[0].clientY;
+        li.classList.add('drag');
+      }, { passive: true });
+      li.addEventListener('touchmove', function (e) {
+        if (dragIdx !== idx) return;
+        e.preventDefault();
+        var touch = e.touches[0];
+        var el = document.elementFromPoint(touch.clientX, touch.clientY);
+        var target = el ? el.closest('li') : null;
+        [].forEach.call(list.children, function (c) { c.classList.remove('over'); });
+        if (target && target !== li) target.classList.add('over');
+      }, { passive: false });
+      li.addEventListener('touchend', function (e) {
+        if (dragIdx !== idx) return;
+        li.classList.remove('drag');
+        var touch = e.changedTouches[0];
+        var el = document.elementFromPoint(touch.clientX, touch.clientY);
+        var target = el ? el.closest('li') : null;
+        [].forEach.call(list.children, function (c) { c.classList.remove('over'); });
+        if (target && target !== li) {
+          var targetIdx = +target.dataset.idx;
+          var item = names.splice(dragIdx, 1)[0];
+          names.splice(targetIdx, 0, item);
+          save();
+          buildList();
+        }
+      });
+
+      list.appendChild(li);
+    });
+  }
+
+  var dragIdx = -1;
+  buildList();
+
+  document.getElementById('resetOrder').addEventListener('click', function () {
+    names = ALL.map(function (c) { return c.name; });
+    try { localStorage.removeItem('channel_order'); } catch (e) {}
+    buildList();
+    this.textContent = 'בוצע';
+    var btn = this; setTimeout(function () { btn.textContent = 'חזרה לסדר המקורי'; }, 1500);
+  });
+
   var f = document.getElementById('filter');
   try {
     f.value = localStorage.getItem('pref_filter') || '0';

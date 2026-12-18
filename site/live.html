@@ -244,9 +244,20 @@ function card(c) {
   b.addEventListener('click', function () { history.pushState({ playing: 1 }, ''); play(c); if (c.kind !== 'yt') { leftFull = false; goFull(); } });
   return b;
 }
+var customOrder = null;
+try { customOrder = JSON.parse(localStorage.getItem('channel_order')); } catch (e) {}
+function sortByOrder(list) {
+  if (!customOrder) return list;
+  var pos = {}; customOrder.forEach(function (n, i) { pos[n] = i; });
+  return list.slice().sort(function (a, b) {
+    var pa = pos[a.name] !== undefined ? pos[a.name] : 999;
+    var pb = pos[b.name] !== undefined ? pos[b.name] : 999;
+    return pa - pb;
+  });
+}
 function show(i) {
   grid.textContent = '';
-  ALL.filter(FILTERS[i][1]).forEach(function (c) { grid.appendChild(card(c)); });
+  sortByOrder(ALL.filter(FILTERS[i][1])).forEach(function (c) { grid.appendChild(card(c)); });
   [].forEach.call(pills.children, function (p, k) { p.className = 'pill' + (k === i ? ' on' : ''); });
 }
 FILTERS.forEach(function (f, i) {
