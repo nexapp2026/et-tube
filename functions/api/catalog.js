@@ -1,59 +1,82 @@
 export async function onRequestGet({ request }) {
   var url = new URL(request.url);
   var type = url.searchParams.get('type') || 'movies';
+  var q = url.searchParams.get('q') || '';
+  var page = +(url.searchParams.get('page') || 1);
 
-  var target = type === 'shows'
-    ? 'https://www.france.tv/series-et-fictions/'
-    : 'https://www.france.tv/films/';
+  var DM = 'https://api.dailymotion.com/videos';
+  var fields = 'id,title,thumbnail_720_url,duration,views_total,description';
 
-  var resp;
-  try {
-    resp = await fetch(target, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml',
-        'Accept-Language': 'fr-FR,fr;q=0.9'
-      }
-    });
-  } catch (e) {
-    return Response.json({ error: 'fetch' }, { status: 502 });
+  if (q) {
+    var search = q + ' ' + (type === 'shows' ? 'série française' : 'film complet en français');
+    var r = await fetch(DM + '?search=' + encodeURIComponent(search) + '&language=fr&longer_than=' + (type === 'shows' ? '10' : '40') + '&fields=' + fields + '&limit=40&page=' + page + '&sort=relevance');
+    var d = await r.json();
+    return Response.json({ items: clean(d.list, type), has_more: d.has_more }, cors());
   }
-  if (!resp.ok) return Response.json({ error: 'upstream' }, { status: 502 });
 
-  var html = await resp.text();
+  var queries = type === 'shows'
+    ? [
+        'série française épisode complet',
+        'feuilleton français complet',
+        'série policière française',
+        'mini série française'
+      ]
+    : [
+        'film complet en français',
+        'comédie française film complet',
+        'film action complet en français',
+        'thriller français film complet',
+        'drame français film complet',
+        'téléfilm français complet'
+      ];
 
-  var linkRe = type === 'shows'
-    ? /<a[^>]*href="(\/series-et-fictions\/[^"]+\.html)"[^>]*>([\s\S]*?)<\/a>/g
-    : /<a[^>]*href="(\/films\/[^"]+\.html)"[^>]*>([\s\S]*?)<\/a>/g;
-
-  var items = [];
+  var all = [];
   var seen = {};
-  var m;
 
-  while ((m = linkRe.exec(html)) !== null) {
-    var href = m[1];
-    var block = m[2];
-    if (href.indexOf('toutes-les-videos') !== -1 || seen[href]) continue;
-    seen[href] = true;
+  await Promise.all(queries.map(async function (search) {
+    try {
+      var r = await fetch(DM + '?search=' + encodeURIComponent(search) + '&language=fr&longer_than=' + (type === 'shows' ? '10' : '40') + '&fields=' + fields + '&limit=20&sort=visited');
+      var d = await r.json();
+      if (d.list) {
+        d.list.forEach(function (v) {
+          if (!seen[v.id]) { seen[v.id] = true; all.push(v); }
+        });
+      }
+    } catch (e) {}
+  }));
 
-    var imgM = block.match(/src="(https:\/\/medias\.france\.tv\/[^"]+)"/);
-    if (!imgM) continue;
+  return Response.json({ items: clean(all, type), has_more: false }, cors());
+}
 
-    var slugM = href.match(/\d+-(.+)\.html$/);
-    if (!slugM) continue;
-    var title = decodeURIComponent(slugM[1]).replace(/-/g, ' ');
-    title = title.charAt(0).toUpperCase() + title.slice(1);
+function clean(list, type) {
+  if (!list) return [];
+  var minDur = type === 'shows' ? 600 : 2400;
+  return list
+    .filter(function (v) { return v.duration >= minDur && v.thumbnail_720_url; })
+    .map(function (v) {
+      var t = v.title
+        .replace(/\s*[\|｜]\s*Film Complet.*/i, '')
+        .replace(/\s*film complet.*$/i, '')
+        .replace(/\s*en fran[cç]ais.*$/i, '')
+        .replace(/\s*\(doublage\)\s*/i, '')
+        .replace(/\s*\d{4}\s*$/, '')
+        .trim();
+      return {
+        id: v.id,
+        t: t || v.title,
+        i: v.thumbnail_720_url,
+        d: v.duration,
+        v: v.views_total || 0
+      };
+    })
+    .sort(function (a, b) { return b.v - a.v; });
+}
 
-    var genreM = href.match(/films-([\w-]+)\//);
-    var genre = genreM ? genreM[1] : '';
-
-    items.push({ t: title, i: imgM[1], u: href, g: genre });
-  }
-
-  return Response.json({ items: items, ts: Date.now() }, {
+function cors() {
+  return {
     headers: {
-      'Cache-Control': 'public, max-age=21600',
+      'Cache-Control': 'public, max-age=10800',
       'Access-Control-Allow-Origin': '*'
     }
-  });
+  };
 }

@@ -9,112 +9,147 @@
 <style>
   .back { all: unset; display: inline-flex; align-items: center; gap: 4px; color: var(--gold); font: bold 15px Arial, sans-serif; cursor: pointer; margin-bottom: 2px; }
   .back svg { width: 18px; height: 18px; fill: var(--gold); transform: scaleX(-1); }
+  .search { display: flex; gap: 8px; margin: 14px 0 6px; }
+  .search input { flex: 1; height: 46px; border-radius: 23px; border: 1px solid var(--line); background: var(--card); color: #f5efe2; font: 16px Arial, sans-serif; padding: 0 20px; outline: none; }
+  .search input::placeholder { color: var(--mut); }
+  .search input:focus { border-color: var(--gold); }
+  .search button { height: 46px; padding: 0 22px; border-radius: 23px; border: none; background: var(--gold); color: #1a1a1a; font: bold 16px Arial, sans-serif; cursor: pointer; }
+  .search button:active { opacity: .8; }
   .row { margin: 22px 0 0; }
   .row h2 { font-size: 17px; margin: 0 0 10px; color: #f5efe2; }
   .strip { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; scroll-snap-type: x proximity; }
   .strip::-webkit-scrollbar { display: none; }
-  .card { flex: none; width: 125px; text-decoration: none; color: #f5efe2; scroll-snap-align: start; }
-  .card img { width: 125px; height: 188px; object-fit: cover; border-radius: 10px; background: var(--card); display: block; border: 1px solid rgba(255,255,255,.06); }
+  .card { flex: none; width: 125px; text-decoration: none; color: #f5efe2; scroll-snap-align: start; cursor: pointer; border: none; background: none; padding: 0; text-align: start; }
+  .card img { width: 125px; height: 70px; object-fit: cover; border-radius: 10px; background: var(--card); display: block; border: 1px solid rgba(255,255,255,.06); }
   .card .nm { font-size: 13px; font-weight: bold; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .gn { font-size: 11px; color: var(--mut); margin-top: 1px; }
   .card:active img { box-shadow: 0 0 0 3px var(--gold); border-color: var(--gold); }
   #loading { text-align: center; padding: 60px 0; color: var(--mut); font-size: 16px; }
-  .info { font-size: 12px; color: var(--mut); margin-top: 6px; }
-  .browse { display: block; margin: 30px auto; padding: 14px 32px; background: var(--gold); color: #1a1a1a; font: bold 16px Arial, sans-serif; border: none; border-radius: 10px; cursor: pointer; text-decoration: none; text-align: center; max-width: 280px; }
-  .browse:active { opacity: .8; }
-  @media (min-width: 500px) { .card { width: 140px; } .card img { width: 140px; height: 210px; } }
+  #stage { display: none; position: fixed; inset: 0; background: #000; z-index: 10; }
+  #stage .bar { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+                background: linear-gradient(to bottom, rgba(0,0,0,.9), transparent); z-index: 2; }
+  #stage .bar button { height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.5);
+                       color: #f5efe2; font: bold 15px Arial, sans-serif; cursor: pointer; }
+  #stage .bar b { flex: 1; font-size: 17px; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 12px; margin-top: 16px; }
+  .grid .card { width: auto; }
+  @media (min-width: 500px) { .card { width: 150px; } .card img { width: 150px; height: 84px; } }
 </style>
 </head>
 <body>
 <header class="top">
   <div>
     <a class="back" href="/home.html"><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>חזרה</a>
-    <h1>סרטים</h1>
-    <p>חינם · france.tv</p>
+    <h1>סרטים בצרפתית</h1>
+    <p>חינם · Dailymotion</p>
   </div>
 </header>
+<div class="search">
+  <input type="search" id="q" placeholder="חיפוש סרט..." enterkeyhint="search">
+  <button id="go">חפש</button>
+</div>
 <div id="content"><div id="loading">טוען סרטים...</div></div>
+<div id="stage">
+  <div class="bar">
+    <button id="close">חזרה</button>
+    <b id="ptitle"></b>
+  </div>
+  <iframe id="player" allow="autoplay; fullscreen" allowfullscreen></iframe>
+</div>
 <script>
-var FTV = 'https://www.france.tv';
-var GENRE_HE = {
-  'drame': 'דרמה',
-  'comedie': 'קומדיה',
-  'suspense': 'מותחנים',
-  'd-animation': 'אנימציה',
-  '': 'סרטים'
+var DM_PLAYER = 'https://geo.dailymotion.com/player/xtv3w.html?video=';
+var stage = document.getElementById('stage');
+var player = document.getElementById('player');
+var ptitle = document.getElementById('ptitle');
+
+function playVideo(id, title) {
+  ptitle.textContent = title;
+  player.src = DM_PLAYER + id + '&mute=false';
+  stage.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+document.getElementById('close').onclick = function () {
+  stage.style.display = 'none';
+  player.src = '';
+  document.body.style.overflow = '';
 };
 
-var FALLBACK = [
-  {t:'Incendies',g:'drame',i:'https://medias.france.tv/-OJ7GYwvmCA7hv3TdhjcrIbvfFA/400x0/filters:quality(85):format(webp)/f/c/4/f31df32cb1b148eaa8259c2243eb14cf.jpg',u:'/films/films-drame/9140425-incendies.html'},
-  {t:'Les enfants du temps',g:'d-animation',i:'https://medias.france.tv/xg-xE8DOj_RVsMn2Fkv97TDBf74/400x0/filters:quality(85):format(webp)/e/c/9/2250b0ec44994df0a7594275d13599ce.jpg',u:'/films/films-d-animation/9198412-les-enfants-du-temps.html'},
-  {t:'Fumer fait tousser',g:'comedie',i:'https://medias.france.tv/sj7doohdnMjLpBODbYBMLTap_iI/400x0/filters:quality(85):format(webp)/2/f/1/fc407b5e7c3a4f898209700a9606d1f2.jpg',u:'/films/films-comedie/9130177-fumer-fait-tousser.html'},
-  {t:'Les cadeaux',g:'comedie',i:'https://medias.france.tv/hlbQ0XUVmsasXSVzYy5QgsZn_kY/400x0/filters:quality(85):format(webp)/z/h/x/phpdj9xhz.jpg',u:'/films/films-comedie/9106061-les-cadeaux.html'},
-  {t:'Radioactive',g:'drame',i:'https://medias.france.tv/Lo7WOW25q3Gz-_7Ls6FprYOuHg4/400x0/filters:quality(85):format(webp)/0/4/6/74a232eda2ef47c2a2e83a3c1b358640.jpg',u:'/films/films-drame/9123940-radioactive.html'},
-  {t:'Le Daim',g:'',i:'https://medias.france.tv/4rbs80DU7QIp2POf7wMfTKosvR8/400x0/filters:quality(85):format(webp)/2/u/8/phpyi38u2.jpg',u:'/films/5930811-le-daim.html'},
-  {t:'Romaine par moins 30',g:'comedie',i:'https://medias.france.tv/Ex5Ng8QpnukI4KPaveA-JcgQspI/400x0/filters:quality(85):format(webp)/1/8/9/0ed31aad3fa640dabf29e7141ea41981.jpg',u:'/films/films-comedie/9103539-romaine-par-moins-30.html'},
-  {t:'Kirikou et la sorcière',g:'d-animation',i:'https://medias.france.tv/usbgrZY2sqyVEiQFpQ9rUyx3eco/400x0/filters:quality(85):format(webp)/b/4/c/a6c96fffdad04f91a31764b195f6dc4b.jpg',u:'/films/films-d-animation/9103542-kirikou-et-la-sorciere.html'},
-  {t:'Slumdog Millionaire',g:'drame',i:'https://medias.france.tv/ps6TeKJhR6LMJjpKtKfepHL7wK0/400x0/filters:quality(85):format(webp)/0/6/f/e8639cf9ac774639853814f711c05f60.jpg',u:'/films/films-drame/9084794-slumdog-millionaire.html'},
-  {t:'Dans la brume',g:'suspense',i:'https://medias.france.tv/qqyjTGVcLDMTP_rVjYE2CVMU7-g/400x0/filters:quality(85):format(webp)/9/b/2/ed9b057a86724258ba19802cf89562b9.jpg',u:'/films/films-suspense/9129454-dans-la-brume.html'},
-  {t:'Santa & Cie',g:'comedie',i:'https://medias.france.tv/8It10nenPQnnZEIpl1q6MqwkhW4/400x0/filters:quality(85):format(webp)/5/1/a/5935ce6c63e34b01a48dd7b99cae4a15.jpg',u:'/films/films-comedie/9103529-santa-et-cie.html'},
-  {t:"Non ma fille, tu n'iras pas danser",g:'drame',i:'https://medias.france.tv/eR8s-FlBCvQxdYcaBdOrekPztx8/400x0/filters:quality(85):format(webp)/f/4/0/01e692d064c14a04be04bc604f3c704f.jpg',u:'/films/films-drame/9130087-non-ma-fille-tu-n-iras-pas-danser.html'},
-  {t:'Japanimation',g:'d-animation',i:'https://medias.france.tv/NjsICK4j-9b9YcGaazEfy1CMFlk/400x0/filters:quality(85):format(webp)/0/h/j/phpq13jh0.jpg',u:'/films/films-d-animation/9103548-japanimation.html'},
-  {t:'Le Royaume',g:'suspense',i:'https://medias.france.tv/qqyjTGVcLDMTP_rVjYE2CVMU7-g/400x0/filters:quality(85):format(webp)/9/b/2/ed9b057a86724258ba19802cf89562b9.jpg',u:'/films/films-suspense/9129460-le-royaume.html'}
-];
-
-function groupByGenre(items) {
-  if (items.length < 30) {
-    return [{ title: 'הבחירה שלנו', items: items }];
-  }
-  var top = items.slice(0, 20);
-  var cats = {};
-  var order = ['drame', 'comedie', 'suspense', 'd-animation'];
-  items.forEach(function(m) {
-    var g = m.g || 'general';
-    if (!cats[g]) cats[g] = [];
-    cats[g].push(m);
-  });
-  var result = [{ title: 'הבחירה שלנו', items: top }];
-  order.forEach(function(g) {
-    if (cats[g] && cats[g].length > 2) {
-      result.push({ title: GENRE_HE[g] || g, items: cats[g] });
-    }
-  });
-  if (cats['general'] && cats['general'].length > 2) {
-    result.push({ title: 'עוד סרטים', items: cats['general'] });
-  }
-  return result;
+function fmtDur(s) {
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? h + 'ש\' ' + m + 'ד\'' : m + ' דקות';
 }
 
-function render(cats) {
+function renderRows(categories) {
   var box = document.getElementById('content');
   box.textContent = '';
-  cats.forEach(function(cat) {
+  categories.forEach(function (cat) {
     if (!cat.items.length) return;
     var row = document.createElement('div'); row.className = 'row';
     var h2 = document.createElement('h2'); h2.textContent = cat.title; row.appendChild(h2);
     var strip = document.createElement('div'); strip.className = 'strip';
-    cat.items.forEach(function(m) {
-      var a = document.createElement('a'); a.className = 'card'; a.href = FTV + m.u;
-      var img = document.createElement('img'); img.loading = 'lazy'; img.alt = m.t; img.src = m.i; a.appendChild(img);
-      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.t; a.appendChild(nm);
-      var gn = document.createElement('div'); gn.className = 'gn'; gn.textContent = GENRE_HE[m.g] || ''; a.appendChild(gn);
-      strip.appendChild(a);
+    cat.items.forEach(function (m) {
+      var btn = document.createElement('button'); btn.className = 'card';
+      btn.onclick = function () { playVideo(m.id, m.t); };
+      var img = document.createElement('img'); img.loading = 'lazy'; img.alt = m.t; img.src = m.i; btn.appendChild(img);
+      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.t; btn.appendChild(nm);
+      var gn = document.createElement('div'); gn.className = 'gn'; gn.textContent = fmtDur(m.d); btn.appendChild(gn);
+      strip.appendChild(btn);
     });
     row.appendChild(strip);
     box.appendChild(row);
   });
-  var info = document.createElement('p'); info.className = 'info';
-  info.textContent = 'הסרטים מנוגנים ב-france.tv (חינם, צריך חשבון)';
-  box.appendChild(info);
-  var btn = document.createElement('a'); btn.className = 'browse'; btn.href = FTV + '/films/';
-  btn.textContent = 'עוד סרטים ב-france.tv'; box.appendChild(btn);
 }
 
-render(groupByGenre(FALLBACK));
+function renderGrid(items, title) {
+  var box = document.getElementById('content');
+  box.textContent = '';
+  if (!items.length) { box.innerHTML = '<div id="loading">לא נמצאו תוצאות</div>'; return; }
+  var h2 = document.createElement('h2'); h2.textContent = title; box.appendChild(h2);
+  var grid = document.createElement('div'); grid.className = 'grid';
+  items.forEach(function (m) {
+    var btn = document.createElement('button'); btn.className = 'card';
+    btn.onclick = function () { playVideo(m.id, m.t); };
+    var img = document.createElement('img'); img.loading = 'lazy'; img.alt = m.t; img.src = m.i; btn.appendChild(img);
+    var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.t; btn.appendChild(nm);
+    var gn = document.createElement('div'); gn.className = 'gn'; gn.textContent = fmtDur(m.d); btn.appendChild(gn);
+    grid.appendChild(btn);
+  });
+  box.appendChild(grid);
+}
 
-fetch('/api/catalog?type=movies').then(function(r) { return r.json(); }).then(function(d) {
-  if (d.items && d.items.length > 5) render(groupByGenre(d.items));
-}).catch(function() {});
+function categorize(items) {
+  if (items.length < 10) return [{ title: 'סרטים', items: items }];
+  var cats = [
+    { title: 'הנצפים ביותר', items: items.slice(0, 15) },
+    { title: 'סרטים ארוכים', items: items.filter(function (m) { return m.d >= 5400; }).slice(0, 15) },
+    { title: 'סרטי טלוויזיה', items: items.filter(function (m) { return m.d >= 2400 && m.d < 5400; }).slice(0, 15) }
+  ];
+  return cats.filter(function (c) { return c.items.length > 2; });
+}
+
+fetch('/api/catalog?type=movies').then(function (r) { return r.json(); }).then(function (d) {
+  if (d.items && d.items.length > 3) {
+    renderRows(categorize(d.items));
+  } else {
+    document.getElementById('content').innerHTML = '<div id="loading">לא נמצאו סרטים, נסה לחפש</div>';
+  }
+}).catch(function () {
+  document.getElementById('content').innerHTML = '<div id="loading">שגיאה בטעינה, נסה לחפש</div>';
+});
+
+function doSearch() {
+  var q = document.getElementById('q').value.trim();
+  if (!q) return;
+  document.getElementById('content').innerHTML = '<div id="loading">מחפש...</div>';
+  fetch('/api/catalog?type=movies&q=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (d) {
+    renderGrid(d.items || [], 'תוצאות: ' + q);
+  }).catch(function () {
+    document.getElementById('content').innerHTML = '<div id="loading">שגיאה בחיפוש</div>';
+  });
+}
+document.getElementById('go').onclick = doSearch;
+document.getElementById('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') doSearch(); });
 </script>
 </body>
 </html>
