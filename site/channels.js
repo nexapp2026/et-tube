@@ -28,8 +28,6 @@ var CHANNELS = {
     ['franceinfo', 'Info', '#ffd60a', 'dm', 'x9rji6o'],
     ['i24NEWS', 'Info', '#3a86ff', 'hls', 'https://i24newsfrench-cdn.encoders.immergo.tv/master.m3u8'],
     ['Euronews', 'Info', '#4361ee', 'hls', 'https://2f6c5bf4.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c0ZyYW5jYWlzX0hMUw/playlist.m3u8'],
-    ['Sport en France', 'Sport', '#1d3f94', 'dm', 'x8sayn8'],
-    ["L'Équipe", 'Sport', '#d00000', 'hls', 'https://dq37unyetkpcz.cloudfront.net' + CF + 'cc-m04j89j7k5gtp/LEquipe_FR.m3u8', 36],
     ['RMC Story', 'Séries', '#f77f00', 'hls', 'https://d15aro46bnpfm8.cloudfront.net' + CF + 'cc-fqkqiax1078up/RMC_Story_FR.m3u8'],
     ['RMC Découverte', 'Documentaires', '#f77f00', 'hls', 'https://d16zzycxcd0m0r.cloudfront.net' + CF + 'cc-hixvx5kymecr9/RMC_Decouverte_FR.m3u8'],
     ['RMC Life', 'Divertissement', '#f77f00', 'hls', 'https://d3dcdjv6dx07iz.cloudfront.net' + CF + 'cc-eaaww2dyp3iih/RMC_Life_FR.m3u8'],
@@ -47,12 +45,12 @@ var LOGO = {
   'TF1': 'tf1.png', 'TMC': 'tmc.png', 'TFX': 'tfx.png', 'TF1 Séries Films': 'tf1sf.png',
   'M6': 'm6.png', 'W9': 'w9.png', '6ter': '6ter.png',
   'CNEWS': 'cnews.png', 'CNEWS Prime': 'cnews.png', 'franceinfo': 'franceinfo.png', 'Sport en France': 'sportenfrance.png',
-  'Euronews': 'euronews.png', "L'Équipe": 'lequipe.png', 'RMC Life': 'rmclife.jpg',
+  'Euronews': 'euronews.png', 'RMC Life': 'rmclife.jpg',
   'Syfy': 'syfy.png', 'RTL9': 'rtl9.png', 'Série Club': 'serieclub.png', 'Téva': 'teva.png', 'Paris Première': 'parispremiere.png',
 };
 var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1 };
 // What each filter button shows.
-var KIND = { 'חדשות': 'news', 'Info': 'news', 'Sport': 'sport' };
+var KIND = { 'חדשות': 'news', 'Info': 'news' };
 var ALL = [];
 ['he', 'fr'].forEach(function (lang) {
   CHANNELS[lang].forEach(function (c) { ALL.push({ name: c[0], tag: c[1], color: c[2], kind: c[3], src: c[4], sync: c[5], lang: lang, group: KIND[c[1]] || '' }); });

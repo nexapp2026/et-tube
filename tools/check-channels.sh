@@ -25,7 +25,6 @@ EXPECTED=(
   "\\['CNEWS Prime',"
   "\\['franceinfo',"
   "\\['Euronews',"
-  "\\['Sport en France',"
   "\\['RMC Story',"
   "\\['RMC Découverte',"
   "\\['RMC Life',"
@@ -36,7 +35,7 @@ NAMES=(
   "13 קומדיה" "ערוץ הריאליטי" "הידברות"
   "TF1" "TMC" "TFX" "TF1 Séries Films" "M6" "W9" "6ter"
   "CNEWS" "CNEWS Prime" "franceinfo"
-  "Euronews" "Sport en France"
+  "Euronews"
   "RMC Story" "RMC Découverte" "RMC Life"
 )
 

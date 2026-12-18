@@ -223,8 +223,7 @@ window.addEventListener('online', function () { if (hls) try { hls.startLoad(); 
 
 // The list.
 var FILTERS = [['הכול', function () { return true; }], ['עברית', function (c) { return c.lang === 'he'; }],
-               ['Français', function (c) { return c.lang === 'fr'; }], ['חדשות', function (c) { return c.group === 'news'; }],
-               ['ספורט', function (c) { return c.group === 'sport'; }]];
+               ['Français', function (c) { return c.lang === 'fr'; }], ['חדשות', function (c) { return c.group === 'news'; }]];
 var grid = document.getElementById('grid'), pills = document.getElementById('pills');
 function card(c) {
   var b = document.createElement('button');
