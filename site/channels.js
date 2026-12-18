@@ -20,7 +20,7 @@ var CHANNELS = {
     ['TMC', 'Divertissement', '#009999', 'hls', EU + 'tmc_fr/live.livx/playlist.m3u8'],
     ['TFX', 'Divertissement', '#cc0066', 'hls', EU + 'tfx/live.livx/playlist.m3u8'],
     ['TF1 Séries Films', 'Séries', '#2d1b69', 'hls', EU + 'tf1_series_films/live.livx/playlist.m3u8'],
-    ['M6', 'Généraliste', '#f47920', 'hls', '/api/stream?src=' + encodeURIComponent(EU + 'm6_fr/live.livx/playlist.m3u8')],
+    ['M6', 'Généraliste', '#f47920', 'hls', '/api/stream?src=' + encodeURIComponent(EU + 'm6_fr/live.livx/playlist.m3u8'), 30],
     ['W9', 'Divertissement', '#d4005c', 'hls', EU + 'w9_fr/live.livx/playlist.m3u8'],
     ['6ter', 'Famille', '#7ab648', 'hls', EU + '6ter_fr/live.livx/playlist.m3u8'],
     ['CNEWS', 'Info', '#e63946', 'dm', 'x3b68jn'],

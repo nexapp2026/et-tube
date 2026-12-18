@@ -18,14 +18,15 @@ export async function onRequest(context) {
     var text = await r.text();
     var lines = text.split('\n');
     var out = [];
+    var skip = false;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
-      if (!line || line.startsWith('#')) {
-        out.push(line);
-      } else {
-        var abs = line.startsWith('http') ? line : r.url.replace(/\/[^/]*(\?.*)?$/, '/') + line;
-        out.push('/api/stream?src=' + encodeURIComponent(abs));
-      }
+      if (line.startsWith('#EXT-X-STREAM-INF')) {
+        var bw = (line.match(/BANDWIDTH=(\d+)/) || [])[1];
+        if (bw && +bw > 1500000) { skip = true; continue; }
+        skip = false;
+      } else if (skip && !line.startsWith('#')) { skip = false; continue; }
+      out.push(line);
     }
     return new Response(out.join('\n'), {
       status: 200,
