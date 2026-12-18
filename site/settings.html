@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>E.T Tube - הגדרות</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  a.back { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); text-decoration: none; font-size: 15px; margin-bottom: 10px; }
+  a.back svg { width: 18px; height: 18px; fill: currentColor; }
+  .section { margin-top: 24px; }
+  .section h2 { font-size: 17px; margin: 0 0 12px; color: var(--gold); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+         padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+  .row span { font-size: 15px; }
+  .row small { color: var(--mut); font-size: 13px; display: block; margin-top: 2px; }
+  select { appearance: none; background: #0a0908; color: #f5efe2; border: 1px solid var(--line); border-radius: 8px;
+           padding: 8px 14px; font: 15px Arial, sans-serif; min-width: 110px; text-align: center; }
+  select:focus { outline: 2px solid var(--gold); }
+  .btn { background: none; border: 1px solid var(--line); color: #f5efe2; border-radius: 10px;
+         padding: 10px 20px; font: 15px Arial, sans-serif; }
+  .btn:active { background: var(--gold); color: #0a0908; border-color: var(--gold); }
+  .btn.danger { border-color: #e63946; color: #e63946; }
+  .btn.danger:active { background: #e63946; color: #fff; }
+  .ver { margin-top: 32px; text-align: center; color: var(--mut); font-size: 13px; }
+</style>
+</head>
+<body>
+<a class="back" href="/live.html"><svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"/></svg>חזרה</a>
+<header class="top">
+  <div><h1>הגדרות</h1></div>
+</header>
+
+<div class="section">
+  <h2>תצוגה</h2>
+  <div class="row">
+    <div><span>פילטר ברירת מחדל</span><small>מה מוצג כשפותחים את רשימת הערוצים</small></div>
+    <select id="filter">
+      <option value="0">הכול</option>
+      <option value="1">עברית</option>
+      <option value="2">צרפתית</option>
+      <option value="3">חדשות</option>
+    </select>
+  </div>
+</div>
+
+<div class="section">
+  <h2>נתונים</h2>
+  <div class="row">
+    <div><span>איפוס ערוצים מועדפים</span><small>מתחיל את הרשימה מחדש</small></div>
+    <button class="btn" id="resetFav">איפוס</button>
+  </div>
+  <div class="row">
+    <div><span>ניקוי זיכרון</span><small>מנקה הכל ומתחיל מחדש</small></div>
+    <button class="btn danger" id="clearAll">ניקוי</button>
+  </div>
+</div>
+
+<div class="ver" id="ver">E.T Tube</div>
+
+<script>
+(function () {
+  var f = document.getElementById('filter');
+  try {
+    f.value = localStorage.getItem('pref_filter') || '0';
+  } catch (e) {}
+  f.addEventListener('change', function () {
+    try { localStorage.setItem('pref_filter', f.value); } catch (e) {}
+  });
+  document.getElementById('resetFav').addEventListener('click', function () {
+    try { localStorage.removeItem('uses'); } catch (e) {}
+    this.textContent = 'בוצע';
+    var btn = this; setTimeout(function () { btn.textContent = 'איפוס'; }, 1500);
+  });
+  document.getElementById('clearAll').addEventListener('click', function () {
+    if (!confirm('למחוק את כל ההגדרות?')) return;
+    try { localStorage.clear(); } catch (e) {}
+    this.textContent = 'בוצע';
+    setTimeout(function () { location.reload(); }, 800);
+  });
+  try {
+    var v = localStorage.getItem('app_version');
+    if (v) document.getElementById('ver').textContent = 'E.T Tube ' + v;
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
