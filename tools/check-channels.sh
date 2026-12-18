@@ -6,11 +6,9 @@ FILE="$(git rev-parse --show-toplevel)/site/channels.js"
 
 # Each pattern matches the exact channel entry: ['Name',
 EXPECTED=(
-  "\\['כאן 11',"
   "\\['ערוץ 13',"
   "\\['ערוץ 14',"
   "\\['i24NEWS',"
-  "\\['ערוץ הכנסת',"
   "\\['13 קומדיה',"
   "\\['ערוץ הריאליטי',"
   "\\['הידברות',"
@@ -22,7 +20,6 @@ EXPECTED=(
   "\\['W9',"
   "\\['6ter',"
   "\\['CNEWS',"
-  "\\['CNEWS Prime',"
   "\\['franceinfo',"
   "\\['Euronews',"
   "\\['RMC Story',"
@@ -31,10 +28,10 @@ EXPECTED=(
 )
 
 NAMES=(
-  "כאן 11" "ערוץ 13" "ערוץ 14" "i24NEWS" "ערוץ הכנסת"
+  "ערוץ 13" "ערוץ 14" "i24NEWS"
   "13 קומדיה" "ערוץ הריאליטי" "הידברות"
   "TF1" "TMC" "TFX" "TF1 Séries Films" "M6" "W9" "6ter"
-  "CNEWS" "CNEWS Prime" "franceinfo"
+  "CNEWS" "franceinfo"
   "Euronews"
   "RMC Story" "RMC Découverte" "RMC Life"
 )

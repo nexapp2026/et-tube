@@ -6,11 +6,9 @@ var EU = 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/';
 // behind the live edge. (franceinfo: YouTube's embedded live is sharper but stops every 40 seconds, so Dailymotion.)
 var CHANNELS = {
   he: [
-    ['כאן 11', 'כללי', '#00b4d8', 'hls', KAN + 'kan11/live.livx/playlist.m3u8'],
     ['ערוץ 13', 'כללי', '#e63946', 'hls', 'https://d198ztbnlup2iq.cloudfront.net/out/v1/850e31c0e6fa4d94a44d6ccd63e4b400/index.m3u8'],
     ['ערוץ 14', 'חדשות', '#f4a261', 'hls', 'https://r.il.cdn-redge.media/livehls/oil/ch14/live/ch14/live.livx/playlist.m3u8'],
     ['i24NEWS', 'חדשות', '#3a86ff', 'hls', 'https://i24newshebrew-cdn.encoders.immergo.tv/master.m3u8'],
-    ['ערוץ הכנסת', 'כנסת', '#8d99ae', 'hls', 'https://kneset.gostreaming.tv/p2-kneset/_definst_/myStream/playlist.m3u8'],
     ['13 קומדיה', 'בידור', '#ffbe0b', 'hls', 'https://d15ds134q59udk.cloudfront.net/out/v1/fbba879221d045598540ee783b140fe2/index.m3u8'],
     ['ערוץ הריאליטי', 'בידור', '#ff006e', 'hls', 'https://d2dffl3588mvfk.cloudfront.net/out/v1/d8e15050ca4148aab0ee387a5e2eb46b/index.m3u8'],
     ['הידברות', 'יהדות', '#2a9d8f', 'hls', 'https://htv-live.cybercdn.live/HidabrootIL/Live97/playlist.m3u8']
@@ -24,7 +22,7 @@ var CHANNELS = {
     ['W9', 'Divertissement', '#d4005c', 'hls', EU + 'w9_fr/live.livx/playlist.m3u8'],
     ['6ter', 'Famille', '#7ab648', 'hls', EU + '6ter_fr/live.livx/playlist.m3u8'],
     ['CNEWS', 'Info', '#e63946', 'dm', 'x3b68jn'],
-    ['CNEWS Prime', 'Info', '#e63946', 'dm', 'x9u4hka'],
+
     ['franceinfo', 'Info', '#ffd60a', 'dm', 'x9rji6o'],
     ['i24NEWS', 'Info', '#3a86ff', 'hls', 'https://i24newsfrench-cdn.encoders.immergo.tv/master.m3u8'],
     ['Euronews', 'Info', '#4361ee', 'hls', 'https://2f6c5bf4.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c0ZyYW5jYWlzX0hMUw/playlist.m3u8'],
@@ -43,11 +41,11 @@ var CHANNELS = {
 };
 // The channel's own logo, and the plate behind it ('d' = dark plate, for a white logo).
 var LOGO = {
-  'כאן 11': 'kan11.png', 'ערוץ 13': 'ch13.png', 'ערוץ 14': 'ch14.png', 'i24NEWS': 'i24.png', 'ערוץ הכנסת': 'knesset.png',
+  'ערוץ 13': 'ch13.png', 'ערוץ 14': 'ch14.png', 'i24NEWS': 'i24.png',
   '13 קומדיה': 'ch13.png', 'ערוץ הריאליטי': 'reality.png', 'הידברות': 'hidabroot.png',
   'TF1': 'tf1.png', 'TMC': 'tmc.png', 'TFX': 'tfx.png', 'TF1 Séries Films': 'tf1sf.png',
   'M6': 'm6.png', 'W9': 'w9.png', '6ter': '6ter.png',
-  'CNEWS': 'cnews.png', 'CNEWS Prime': 'cnews.png', 'franceinfo': 'franceinfo.png',
+  'CNEWS': 'cnews.png', 'franceinfo': 'franceinfo.png',
   'Euronews': 'euronews.png', 'RMC Life': 'rmclife.jpg',
   'Syfy': 'syfy.png', 'RTL9': 'rtl9.png', 'Série Club': 'serieclub.png', 'Téva': 'teva.png', 'Paris Première': 'parispremiere.png',
   'Ushuaïa TV': 'ushuaia.png', 'T18': 't18.png', 'NOVO19': 'novo19.png',
