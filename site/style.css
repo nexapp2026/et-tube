@@ -30,4 +30,10 @@ header.top p { margin: 3px 0 0; font-size: 15px; color: var(--mut); }
   .pills { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
   .pills::-webkit-scrollbar { display: none; }
   .pill { flex: none; height: 38px; padding: 0 15px; font-size: 15px; }
+  .ch .lg { height: 68px; padding: 8px 10px; }
+  .ch .nm { height: 38px; padding: 0 6px; }
+  .ch .nm span.n { font-size: 12px; }
+  .ch .nm small { font-size: 10px; }
+  .ch .lg b { font-size: 15px; }
+  .ch { border-radius: 10px; }
 }
