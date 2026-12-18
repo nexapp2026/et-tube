@@ -134,7 +134,7 @@ function playNative(c) {
   v.setAttribute('controlslist', 'nofullscreen noremoteplayback'); v.disablePictureInPicture = true;
   screenBox.appendChild(v);
   msg.textContent = 'טוען…';
-  var src = c.src.replace(/playlist\.m3u8$/, 'playlist.m3u8?bitrate=692000&audioId=1&videoId=16');
+  var src = c.src;
   v.src = src; v.autoplay = true;
   var tries = 0;
   v.addEventListener('playing', function () { msg.textContent = ''; });
