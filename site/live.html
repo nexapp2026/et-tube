@@ -166,8 +166,8 @@ function playHls(c, round) {
     var h = hls = new Hls({
       liveSyncDuration: c.sync || 24, maxLiveSyncPlaybackRate: 1, lowLatencyMode: false,
       capLevelToPlayerSize: true, autoStartLoad: false, testBandwidth: false,
-      abrEwmaDefaultEstimate: round ? 400000 : Math.max(400000, Math.min(known * 0.7, 8000000)),
-      abrBandWidthUpFactor: 0.75, maxBufferLength: 40, maxMaxBufferLength: 60, backBufferLength: 20,
+      abrEwmaDefaultEstimate: round ? 400000 : Math.max(400000, Math.min(known * 0.5, 5000000)),
+      abrBandWidthUpFactor: 0.65, abrBandWidthFactor: 0.8, maxBufferLength: 40, maxMaxBufferLength: 60, backBufferLength: 20,
       manifestLoadPolicy: retry(10000, 20000, 4), playlistLoadPolicy: retry(10000, 20000, 8), fragLoadPolicy: retry(10000, 60000, 8)
     });
     var repairs = 0;
@@ -188,7 +188,7 @@ function playHls(c, round) {
       // The first piece decides how fast the channel opens: the sharpest one the line surely carries.
       // (Left to itself the library may begin with the heaviest, 20 seconds of black on a weak line.)
       var best = 0;
-      h.levels.forEach(function (l, i) { if (!round && l.bitrate < known * 0.5 && (l.height || 0) <= 720) best = i; });
+      h.levels.forEach(function (l, i) { if (!round && l.bitrate < known * 0.3 && (l.height || 0) <= 540) best = i; });
       h.startLevel = best; h.startLoad(-1);
     });
     h.on(Hls.Events.FRAG_LOADING, function (e, d) { piece = d.frag; });
