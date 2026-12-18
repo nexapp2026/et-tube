@@ -238,8 +238,7 @@ function card(c) {
   var nm = document.createElement('div'); nm.className = 'nm';
   var n = document.createElement('span'); n.className = 'n'; n.textContent = c.name;
   var s = document.createElement('small'); s.textContent = c.tag; n.appendChild(s);
-  var l = document.createElement('span'); l.className = 'live'; l.appendChild(document.createElement('i')); l.appendChild(document.createTextNode('LIVE'));
-  nm.appendChild(n); lg.appendChild(l);
+  nm.appendChild(n);
   b.appendChild(lg); b.appendChild(nm);
   b.addEventListener('click', function () { history.pushState({ playing: 1 }, ''); play(c); if (c.kind !== 'yt') { leftFull = false; goFull(); } });
   return b;
