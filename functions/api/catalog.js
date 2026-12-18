@@ -49,14 +49,15 @@ export async function onRequestGet({ request }) {
   return Response.json({ items: clean(all, type), has_more: false }, cors());
 }
 
-var JUNK = /d[ée]brief|after\s*foot|ligue\s*[12]|comptine|covid|castex|conf[ée]rence|interview|journal\s*t[ée]l[ée]|r[ée]sum[ée]\s*(de|du)|replay|highlights|buts?\s+|macron|voeux|municipales|pollution|golf\s|tennis\s|rugby\s|formule\s*1|HomePod|iPhone|Apple|Samsung|unboxing|tuto(riel)?|test\s+du|reaction\s|react\s|prank|challenge\s/i;
+var JUNK = /d[ée]brief|after\s*foot|ligue\s*[12]|comptine|covid|castex|conf[ée]rence|interview|journal\s*t[ée]l[ée]|r[ée]sum[ée]\s*(de|du)|replay|highlights|buts?\s+|macron|voeux|municipales|pollution|golf\s|tennis\s|rugby\s|formule\s*1|HomePod|iPhone|Apple|Samsung|unboxing|tuto(riel)?|test\s+du|reaction\s|react\s|prank|challenge\s|podcast|PODCAST/i;
 
 function clean(list, type) {
   if (!list) return [];
   var minDur = type === 'shows' ? 1200 : 2400;
+  var maxDur = type === 'shows' ? 5400 : 99999;
   return list
     .filter(function (v) {
-      if (v.duration < minDur || !v.thumbnail_720_url) return false;
+      if (v.duration < minDur || v.duration > maxDur || !v.thumbnail_720_url) return false;
       if (JUNK.test(v.title)) return false;
       return true;
     })
