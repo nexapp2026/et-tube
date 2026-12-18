@@ -46,7 +46,7 @@ var LOGO = {
   'TF1': 'tf1.png', 'TMC': 'tmc.png', 'TFX': 'tfx.png', 'TF1 Séries Films': 'tf1sf.png',
   'M6': 'm6.png', 'W9': 'w9.png', '6ter': '6ter.png',
   'CNEWS': 'cnews.png', 'franceinfo': 'franceinfo.png',
-  'Euronews': 'euronews.png', 'RMC Life': 'rmclife.jpg',
+  'Euronews': 'euronews.png', 'RMC Story': 'rmcstory.png', 'RMC Découverte': 'rmcdecouverte.png', 'RMC Life': 'rmclife.png',
   'Syfy': 'syfy.png', 'RTL9': 'rtl9.png', 'Série Club': 'serieclub.png', 'Téva': 'teva.png', 'Paris Première': 'parispremiere.png',
   'Ushuaïa TV': 'ushuaia.png', 'T18': 't18.png', 'NOVO19': 'novo19.png',
 };
