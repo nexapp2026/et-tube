@@ -8,8 +8,11 @@ on:
       - '**.md'
       # The Android Auto lab is started by hand and publishes nothing: it must not rebuild the app.
       # Neither do the test scripts and this file: a new version would ask the owner to update for nothing.
+      # Site and functions are web-only: they don't need a new APK, and rebuilding just causes an update loop.
       - 'tools/**'
       - '.github/workflows/**'
+      - 'site/**'
+      - 'functions/**'
   # Started by hand: builds and tests, and publishes nothing. test = [signin-test], [update-test]...
   workflow_dispatch:
     inputs:

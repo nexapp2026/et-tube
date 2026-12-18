@@ -9,3 +9,6 @@ local.properties
 .wrangler/
 *.log
 Thumbs.db
+site/ET-Tube.apk
+site/version.json
+site/test-update.json
