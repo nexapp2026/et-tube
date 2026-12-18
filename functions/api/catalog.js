@@ -5,7 +5,7 @@ export async function onRequestGet({ request }) {
   var page = +(url.searchParams.get('page') || 1);
 
   var DM = 'https://api.dailymotion.com/videos';
-  var fields = 'id,title,thumbnail_720_url,duration,views_total,description';
+  var fields = 'id,title,thumbnail_720_url,duration,views_total';
 
   if (q) {
     var search = q + ' ' + (type === 'shows' ? 'série française' : 'film complet en français');
@@ -18,16 +18,16 @@ export async function onRequestGet({ request }) {
     ? [
         'série française épisode complet',
         'feuilleton français complet',
-        'série policière française',
-        'mini série française'
+        'série policière française complet',
+        'mini série française complet'
       ]
     : [
-        'film complet en français',
+        'film complet en français drame',
         'comédie française film complet',
         'film action complet en français',
         'thriller français film complet',
-        'drame français film complet',
-        'téléfilm français complet'
+        'téléfilm français complet',
+        'film romantique français complet'
       ];
 
   var all = [];
@@ -48,18 +48,29 @@ export async function onRequestGet({ request }) {
   return Response.json({ items: clean(all, type), has_more: false }, cors());
 }
 
+var JUNK = /d[ée]brief|after\s*foot|ligue\s*[12]|comptine|covid|castex|conf[ée]rence|interview|documentaire\s*complet|journal\s*t[ée]l[ée]|r[ée]sum[ée]\s*(de|du)|replay|highlights|buts?\s+/i;
+
 function clean(list, type) {
   if (!list) return [];
   var minDur = type === 'shows' ? 600 : 2400;
   return list
-    .filter(function (v) { return v.duration >= minDur && v.thumbnail_720_url; })
+    .filter(function (v) {
+      if (v.duration < minDur || !v.thumbnail_720_url) return false;
+      if (JUNK.test(v.title)) return false;
+      return true;
+    })
     .map(function (v) {
       var t = v.title
         .replace(/\s*[\|｜]\s*Film Complet.*/i, '')
         .replace(/\s*film complet.*$/i, '')
         .replace(/\s*en fran[cç]ais.*$/i, '')
         .replace(/\s*\(doublage\)\s*/i, '')
+        .replace(/\s*\(Doublé\)\s*/i, '')
+        .replace(/\s*VOSTFR\s*/i, '')
+        .replace(/\s*VF\s*$/i, '')
         .replace(/\s*\d{4}\s*$/, '')
+        .replace(/\s*[_\-]+\s*$/, '')
+        .replace(/^\s*[_\-]+\s*/, '')
         .trim();
       return {
         id: v.id,

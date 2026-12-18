@@ -118,7 +118,7 @@ function renderGrid(items, title) {
   box.appendChild(grid);
 }
 
-fetch('/api/catalog?type=shows&v=2').then(function (r) { return r.json(); }).then(function (d) {
+fetch('/api/catalog?type=shows&v=3').then(function (r) { return r.json(); }).then(function (d) {
   if (d.items && d.items.length > 3) {
     var cats = [{ title: 'סדרות צרפתיות', items: d.items.slice(0, 20) }];
     if (d.items.length > 20) cats.push({ title: 'עוד סדרות', items: d.items.slice(20, 40) });
