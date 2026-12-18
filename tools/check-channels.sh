@@ -25,6 +25,14 @@ EXPECTED=(
   "\\['RMC Story',"
   "\\['RMC Découverte',"
   "\\['RMC Life',"
+  "\\['Syfy',"
+  "\\['RTL9',"
+  "\\['Série Club',"
+  "\\['Téva',"
+  "\\['Paris Première',"
+  "\\['Ushuaïa TV',"
+  "\\['T18',"
+  "\\['NOVO19',"
 )
 
 NAMES=(
@@ -34,6 +42,8 @@ NAMES=(
   "CNEWS" "franceinfo"
   "Euronews"
   "RMC Story" "RMC Découverte" "RMC Life"
+  "Syfy" "RTL9" "Série Club" "Téva" "Paris Première"
+  "Ushuaïa TV" "T18" "NOVO19"
 )
 
 MISSING=()
