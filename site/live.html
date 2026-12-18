@@ -177,21 +177,15 @@ function playHls(c, round) {
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR && repairs++ < 2) { h.recoverMediaError(); return; }
       setTimeout(reopen, Math.min(1500 * (round + 1), 8000));
     });
-    var slow = c.name === 'M6';
-    var begun = false, pieces = 0, need = slow ? 6 : 2;
+    var begun = false, pieces = 0;
     h.on(Hls.Events.FRAG_BUFFERED, function (e, d) {
       if (h.bandwidthEstimate) speed(h.bandwidthEstimate);
       var l = h.levels[d.frag.level];
-      if (!begun && (++pieces >= need || (!slow && (!l || h.bandwidthEstimate > l.bitrate * 4)))) { begun = true; v.play().catch(function () {}); }
+      if (!begun && (++pieces >= 2 || (!l || h.bandwidthEstimate > l.bitrate * 4))) { begun = true; v.play().catch(function () {}); }
     });
     h.on(Hls.Events.MANIFEST_PARSED, function () {
       var best = 0;
-      if (slow) {
-        h.levels.forEach(function (l, i) { if (l.bitrate <= 1200000) best = i; });
-        h.autoLevelCapping = best;
-      } else {
-        h.levels.forEach(function (l, i) { if (!round && l.bitrate < known * 0.3 && (l.height || 0) <= 540) best = i; });
-      }
+      h.levels.forEach(function (l, i) { if (!round && l.bitrate < known * 0.3 && (l.height || 0) <= 540) best = i; });
       h.startLevel = best; h.startLoad(-1);
     });
     h.on(Hls.Events.FRAG_LOADING, function (e, d) { piece = d.frag; });
@@ -216,7 +210,7 @@ function playHls(c, round) {
     if (round >= 4 && still > 5) msg.textContent = 'הערוץ לא זמין כרגע. מנסה שוב לבד…';
     // Enough picture is waiting and it still stands: a small step over the bad spot.
     if (still === 5 && ahead() > 2) v.currentTime += 0.5;
-    if (idle >= (slow ? 30 : 15) || still >= (slow ? 90 : 60)) reopen();
+    if (idle >= 15 || still >= 60) reopen();
   }, 1000);
 }
 window.addEventListener('online', function () { if (hls) try { hls.startLoad(); } catch (e) {} });
