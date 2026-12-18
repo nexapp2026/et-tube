@@ -27,85 +27,62 @@
   <div>
     <a class="back" href="/home.html"><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>חזרה</a>
     <h1>סרטים</h1>
-    <p>חינם · צרפתית</p>
+    <p>חינם · Plex</p>
   </div>
 </header>
 <div id="content"><div id="loading">טוען סרטים...</div></div>
 <script>
-var PLUTO = 'https://pluto.tv/fr';
+var PLEX = 'https://watch.plex.tv/fr/movie/';
 var CATS = [
-  { title: 'הנצפים ביותר', items: [
-    {t:'Nuit Blanche',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/66d15fe173aa510013535fe1/poster_1784810882867.jpg?format=webp',hr:'/movies/66d15fe173aa510013535fe1/'},
-    {t:'The Colony',g:'Science-Fiction',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/610117c397de650014a28f1d/standard2_3_1778779801864.jpg?format=webp',hr:'/movies/610117c497de650014a28f23/'},
-    {t:'Père et fille',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6a282ebd114ca7fcbee6ba8d/poster_1781018325455.jpg?format=webp',hr:'/movies/6a282ebd114ca7fcbee6ba8d/'},
-    {t:'American Dreamer',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/67a346299a098f00146e7e2a/poster_1785849121646.jpg?format=webp',hr:'/movies/67a346299a098f00146e7e2a/'},
-    {t:'Life On The Line',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/63a16e511f9a4e00138bc3cc/poster_1768511596996.jpg?format=webp',hr:'/movies/63a16e511f9a4e00138bc3cc/'},
-    {t:'Vendetta',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/65cf2f518cea3c001385d48b/poster.jpg?format=webp',hr:'/movies/65cf2f518cea3c001385d48b/'},
-    {t:"Ip Man - L'éveil du maître",g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/67c1e058114d3fc6bab99a69/standard2_3_1777556521839.jpg?format=webp',hr:'/movies/67c1e05a114d3fc6bab99a8b/'},
-    {t:'Arctic Armageddon',g:'Science-Fiction',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/67a359ca007dc700134bce61/poster.jpg?format=webp',hr:'/movies/67a359ca007dc700134bce61/'},
-    {t:'Le 12ème Homme',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/653b54b105bcdf001abcb2ee/poster_1782277215618.jpg?format=webp',hr:'/movies/653b54b105bcdf001abcb2ee/'},
-    {t:'Kung Fu Killer',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/68711d1d4f8d4a99171db15d/standard2_3_1777909321692.jpg?format=webp',hr:'/movies/68711d1e4f8d4a99171db17d/'},
-    {t:'AMERICAN SIEGE',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/65bb5c2fb65b870013a1834b/poster.jpg?format=webp',hr:'/movies/65bb5c2fb65b870013a1834b/'},
-    {t:'Italian Race',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/694142bb0c94b06078824f5d/standard2_3_1777551121715.jpg?format=webp',hr:'/movies/694142bc0c94b06078824f7c/'},
-    {t:'Le droit de tuer?',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6062fff3918e16001a4fbacf/standard2_3_1785849121543.jpg?format=webp',hr:'/movies/6062fff5918e16001a4fbad5/'},
-    {t:'Murder at Yellowstone City',g:'Western',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6abfc858da71d9a75fa35cec/poster_1790953562050.jpg?format=webp',hr:'/movies/6abfc858da71d9a75fa35cec/'},
-    {t:'Vice',g:'Science-Fiction',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/612dfaf7dc29d20013b79aff/standard2_3_1785125532387.jpg?format=webp',hr:'/movies/612dfaf8dc29d20013b79b05/'},
-    {t:'Officer Down',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/61bc4d74f30167001a629e01/poster.jpg?format=webp',hr:'/movies/61bc4d74f30167001a629e01/'},
-    {t:'A Good Man',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/638dd909f98ab9001379cf63/poster_1784588761828.jpg?format=webp',hr:'/movies/638dd909f98ab9001379cf63/'},
-    {t:'SODA: Un trop long week-end',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6ab3c64d78e140e3e48635d4/poster_1790166607212.jpg?format=webp',hr:'/movies/6ab3c64d78e140e3e48635d4/'},
-    {t:'SODA: Le rêve américain',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6ab3c64b78e140e3e485c18a/poster_1790166604034.jpg?format=webp',hr:'/movies/6ab3c64b78e140e3e485c18a/'},
-    {t:'Bleeding Steel',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6389c7017756bf001300c61a/poster_1784588402490.jpg?format=webp',hr:'/movies/6389c7017756bf001300c61a/'}
+  { title: 'אקשן ולחימה', items: [
+    {t:'La Fureur de vaincre',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F3Klnn3UITqBKv6pAp6IlE9bdLc1.jpg',s:'fist-of-fury-1972'},
+    {t:'Big Boss',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FmgstYiKfPdPGZfxe3LnBoNwpy23.jpg',s:'the-big-boss-1971'},
+    {t:'Double Dragon',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FzSq2c11UmmeYjNFW0L5ZEfOWg9r.jpg',s:'twin-dragons-1992'},
+    {t:'The Street Fighter',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F1%2Fgracenote%2F1da9820901c7a69d1e742b5f0c257fd0.jpg',s:'the-street-fighter-1974'},
+    {t:'La Main de fer',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F2%2Fgracenote%2F223c6a97cae6fb9300379f348ce8a3d5.jpg',s:'five-fingers-of-death-1972'},
+    {t:'Un seul bras les tua tous',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F0%2Fgracenote%2F0346aaf85c013f2c7ec60bbefd64f447.jpg',s:'one-armed-swordsman-1967'},
+    {t:'Le bras armé de Wang Yu',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Ff%2Fgracenote%2Ffe4123d9f4b45ed995c1d2a7c8696eb2.jpg',s:'master-of-the-flying-guillotine-1976'},
+    {t:'Prison On Fire',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fa%2Fgracenote%2Faae9ee0081433cef9b3d125de7740afb.jpg',s:'prison-on-fire-1987'},
+    {t:'Beowulf : La Légende Viking',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F2%2Fgracenote%2F2426d4c2f704d8231474896220c376aa.jpg',s:'beowulf-and-grendel-2005'},
+    {t:'747 en péril',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Ff%2Fgracenote%2Ff36a23f016c652efbde6c7176fda5078.jpg',s:'airport-1975-1974'},
+    {t:'Mort ou vif',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F3%2Fgracenote%2F3d3f6e83145041948935fdd6c658db19.jpg',s:'wanted-dead-or-alive-1987'},
+    {t:"L'évadé",g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fc%2Fgracenote%2Fcb318987106ff180419d6ad7484b84ba.jpg',s:'breakout-1975'},
+    {t:'De la part des copains',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F2%2Fgracenote%2F2fd3cb400f1ad900a9d70b5b59cedd72.jpg',s:'cold-sweat-1970'},
+    {t:'La Conquête de la planète des singes',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FyWbU0dhWNbhOYB0aFLP0lIR0wfU.jpg',s:'conquest-of-the-planet-of-the-apes-1972'}
   ]},
-  { title: 'סאגות', items: [
-    {t:'Big Mamma',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6360c20ecea64000135769b2/standard2_3_1779493722292.jpg?format=webp',hr:'/movies/6360c210cea64000135769b9/'},
-    {t:'Big Mamma 2',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/67d3053b46d66c4aa031acc6/poster.jpg?format=webp',hr:'/movies/67d3053b46d66c4aa031acc6/'},
-    {t:'Big Mamma: de père en fils',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/67d3053846d66c4aa0314aae/standard2_3_1777988521655.jpg?format=webp',hr:'/movies/67d3053946d66c4aa0314ad0/'},
-    {t:'Hellboy : De sang et de fer',g:'Science-Fiction',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/60869206dffcc4001a9a4e14/poster.jpg?format=webp',hr:'/movies/60869206dffcc4001a9a4e14/'},
-    {t:'Hellboy: Sword Of Storms',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/60a6796e259b95001330e593/poster.jpg?format=webp',hr:'/movies/60a6796e259b95001330e593/'},
-    {t:'IP Man : Final Clash',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6984594271e7de966e5962c7/poster_1770281283004.jpg?format=webp',hr:'/movies/6984594271e7de966e5962c7/'},
-    {t:"Ip Man - L'éveil du maître",g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/67c1e058114d3fc6bab99a69/standard2_3_1777556521839.jpg?format=webp',hr:'/movies/67c1e05a114d3fc6bab99a8b/'},
-    {t:'King Rising',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/601a644667345d001ac9419f/poster.jpg?format=webp',hr:'/movies/601a644667345d001ac9419f/'},
-    {t:'Flynn Carson : La coupe maudite',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6458c84e442733001a6206f3/poster_1768352949536.jpg?format=webp',hr:'/movies/6458c84e442733001a6206f3/'},
-    {t:'Flynn Carson : Roi Salomon',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6458c993442733001a620a1d/poster.jpg?format=webp',hr:'/movies/6458c993442733001a620a1d/'},
-    {t:'Tai chi hero',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6101177df423960013c0a237/poster_1768377620347.jpg?format=webp',hr:'/movies/6101177df423960013c0a237/'},
-    {t:'Tai chi zero',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6101175b51e9cd0014abf708/poster.jpg?format=webp',hr:'/movies/6101175b51e9cd0014abf708/'},
-    {t:"Tintin et la toison d'or",g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6a82ef55f672c3d2dfda759e/poster_1786965845897.jpg?format=webp',hr:'/movies/6a82ef55f672c3d2dfda759e/'}
+  { title: 'דרמה וקלאסיקות', items: [
+    {t:'M le maudit',g:'Mystère',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F6%2Fgracenote%2F683ca4d87b304d828b50d885e3c112ea.jpg',s:'m-1931'},
+    {t:'Hantise',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FmP9VbLzffXRh3MzGoS9hx2EhBg6.jpg',s:'gaslight-1944'},
+    {t:'Le Troisième Homme',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FqijhYu3KdBprb9M2mBrN3m2z4Y9.jpg',s:'the-third-man-1949'},
+    {t:'Rashōmon',g:'Crime',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Ff%2Fgracenote%2Ffc6e385bb176f832641cc8cb98ea9e95.jpg',s:'rashomon-1950'},
+    {t:'La soif du Mal',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fassets.fanart.tv%2Ffanart%2Ftouch-of-evil-5de3a38ae13b6.jpg',s:'touch-of-evil-1958'},
+    {t:'La Loi de Téhéran',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F6%2Fgracenote%2F6760dce23befa113b4a2b8af21f7a3dd.jpg',s:'law-of-tehran-2019'},
+    {t:'The Man from Earth',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F0%2Fgracenote%2F09db6675c9e71d1ebe624e7f6ba19231.jpg',s:'the-man-from-earth-2007'},
+    {t:'Frantz',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F5iDaW3eOdbsC2GHXoZIAUfu0B0k.jpg',s:'frantz-2016'},
+    {t:'Quelque part dans le temps',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F0%2Fgracenote%2F0153894afdbe49d1692e8a7ce3e1d7ad.jpg',s:'somewhere-in-time-1980'},
+    {t:"L'Île",g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F4%2Fgracenote%2F463430aaa6f90b637a8c3fcfbcbc67a1.jpg',s:'the-isle-2000'},
+    {t:'Bottle Shock',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fb%2Fgracenote%2Fb80cf3d61d4ab4b3a84f69b2beec7e98.jpg',s:'bottle-shock-2008'},
+    {t:'Shortbus',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fa%2Fgracenote%2Fa99b5f83e0bf41515f57460e9c8465d7.jpg',s:'shortbus-2006'},
+    {t:'Aftermath',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FbODjJ21rJi9CW2sImhP2oWjMBfT.jpg',s:'aftermath-2017'},
+    {t:'The Man from Earth: Holocene',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Ff%2Fgracenote%2Ff6dae421478d1c181e336a281f36fc4f.jpg',s:'the-man-from-earth-holocene-2017'}
   ]},
-  { title: 'Crime USA', items: [
-    {t:'American Star',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/69382f9c0c94b06078119ab6/poster_1765289885972.jpg?format=webp',hr:'/movies/69382f9c0c94b06078119ab6/'},
-    {t:'Assassin',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/60e80741d96ddc0013149f43/poster_1768502526456.jpg?format=webp',hr:'/movies/60e80741d96ddc0013149f43/'},
-    {t:'Black Widow',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6371e62092944d0014809cd1/poster.jpg?format=webp',hr:'/movies/6371e62092944d0014809cd1/'},
-    {t:'Blindfire',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6a3cfef2114ca7fcbe954395/poster_1782382323087.jpg?format=webp',hr:'/movies/6a3cfef2114ca7fcbe954395/'},
-    {t:'Borrego',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/65239fe4619680001a9f1e6f/poster_1782273611423.jpg?format=webp',hr:'/movies/65239fe4619680001a9f1e6f/'},
-    {t:'Breakwater',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/693834e58e21e6575ad5f41f/poster_1765291239287.jpg?format=webp',hr:'/movies/693834e58e21e6575ad5f41f/'},
-    {t:'Burn',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6871177f8eef10068fbddb38/poster_1768265643414.jpg?format=webp',hr:'/movies/6871177f8eef10068fbddb38/'},
-    {t:'Criminal Activities',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/638f65ba57873200135eda6f/poster_1768367304155.jpg?format=webp',hr:'/movies/638f65ba57873200135eda6f/'},
-    {t:'Dark Blue',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/639198441fad0c0013d6e164/poster.jpg?format=webp',hr:'/movies/639198441fad0c0013d6e164/'},
-    {t:'End of a Gun',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/60e8075bd96ddc001314a2e9/poster.jpg?format=webp',hr:'/movies/60e8075bd96ddc001314a2e9/'},
-    {t:'La Loi du campus',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/63d939a8798844001b479c52/poster_1768499284466.jpg?format=webp',hr:'/movies/63d939a8798844001b479c52/'},
-    {t:'The Collective',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6a3cfefc114ca7fcbe96a22e/poster_1782382332942.jpg?format=webp',hr:'/movies/6a3cfefc114ca7fcbe96a22e/'},
-    {t:'The Preppie Connection',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/64df0bb585e5ff001363dc9b/poster_1768449016643.jpg?format=webp',hr:'/movies/64df0bb585e5ff001363dc9b/'}
+  { title: 'מתח ופשע', items: [
+    {t:'Charade',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fb%2Fgracenote%2Fbe4f730520f578b2af09f0464e43f1b7.jpg',s:'charade-1963'},
+    {t:'Osterman week-end',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F6%2Fgracenote%2F6179f80492d1bd375988f2802c5a812a.jpg',s:'the-osterman-weekend-1983'},
+    {t:'Pas un bruit',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F0%2Fgracenote%2F0193bf8dc690473705c564a72a9e64b0.jpg',s:'hush-2016'},
+    {t:'La Proie des Ombres',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F59RmpKS2kpfABPgX1RQmw98AYlX.jpg',s:'what-you-wish-for-2023'},
+    {t:'MK Ultra',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fe%2Fgracenote%2Feaa348e5679af4a1e515281d30aab948.jpg',s:'mk-ultra-2022'},
+    {t:'La Nuit des morts-vivants',g:'Horreur',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F6%2Fgracenote%2F660f8eafe3af3f2021944795607e4ec7.jpg',s:'night-of-the-living-dead-1968'},
+    {t:'La Belle et l\'Ordinateur',g:'Science-Fiction',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FiszsH5S93OfUdapxk60F9Tx0xdA.jpg',s:'electric-dreams-1984'},
+    {t:'Dreamscape',g:'Science-Fiction',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fd%2Fgracenote%2Fdaa1dd4c5d9832bb415ad6241521162f.jpg',s:'dreamscape-1984'}
   ]},
-  { title: 'חדשים החודש', items: [
-    {t:'7 psychopathes',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/610117645233ba00136a01a1/poster_1768278873970.jpg?format=webp',hr:'/movies/610117645233ba00136a01a1/'},
-    {t:'Apartment 12',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/62e228f17abcdc0013a0627a/poster.jpg?format=webp',hr:'/movies/62e228f17abcdc0013a0627a/'},
-    {t:'Blessures secrètes',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/607d81561bcad5001a12c192/standard2_3_1778782682085.jpg?format=webp',hr:'/movies/607d81571bcad5001a12c198/'},
-    {t:'Bruce Lee, Naissance D\'une Légende',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6453903254afb6001ad4f69f/poster.jpg?format=webp',hr:'/movies/6453903254afb6001ad4f69f/'},
-    {t:'Diamond Dogs',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/67a344b8b3210d00131dcb51/poster.jpg?format=webp',hr:'/movies/67a344b8b3210d00131dcb51/'},
-    {t:'Every Thing Will Be Fine',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6980868aacf7dd3dc48fa53f/poster_1770030731404.jpg?format=webp',hr:'/movies/6980868aacf7dd3dc48fa53f/'},
-    {t:'Foster',g:'Romance',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6a832089323bf2ec8c760ef5/poster_1786978441952.jpg?format=webp',hr:'/movies/6a832089323bf2ec8c760ef5/'},
-    {t:'Hungry Hearts',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/698304f4e090dedcb243969d/poster_1790925846364.jpg?format=webp',hr:'/movies/698304f4e090dedcb243969d/'},
-    {t:'La Crypte Du Dragon',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6453973a91275e001a5e2d9f/poster.jpg?format=webp',hr:'/movies/6453973a91275e001a5e2d9f/'},
-    {t:'Le droit de tuer?',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6062fff3918e16001a4fbacf/standard2_3_1785849121543.jpg?format=webp',hr:'/movies/6062fff5918e16001a4fbad5/'},
-    {t:'MANIPULATIONS',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/65cf2b1c794da50014d33c73/poster_1768432682662.jpg?format=webp',hr:'/movies/65cf2b1c794da50014d33c73/'},
-    {t:'Ma Meilleure Amie',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/6979f16200cf117a55424bbd/poster_1769599331733.jpg?format=webp',hr:'/movies/6979f16200cf117a55424bbd/'},
-    {t:'Ma super ex',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/606eda875426cf001a3a8b95/standard2_3_1785923642645.jpg?format=webp',hr:'/movies/606eda885426cf001a3a8b9b/'},
-    {t:'Party Girl',g:'Romance',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/68936b5199a2f3e74a0f58a1/poster_1768346785913.jpg?format=webp',hr:'/movies/68936b5199a2f3e74a0f58a1/'},
-    {t:'Permanent Midnight',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/61729850829284001a93e392/poster_1785939482580.jpg?format=webp',hr:'/movies/61729850829284001a93e392/'},
-    {t:'Sex List',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/606d73dba224c9001bb9488e/standard2_3_1792585460448.jpg?format=webp',hr:'/movies/606d73dca224c9001bb94894/'},
-    {t:'Sex Therapy',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/5ffc496fac600d00143abfb9/poster.jpg?format=webp',hr:'/movies/5ffc496fac600d00143abfb9/'},
-    {t:'We love happy endings!',g:'Romance',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/episodes/607002353bbc1b001aee2653/poster.jpg?format=webp',hr:'/movies/607002353bbc1b001aee2653/'},
-    {t:'Welcome Back',g:'Romance',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6062dc29a224c9001bb827e6/standard2_3_1779487206218.jpg?format=webp',hr:'/movies/6062dc2ba224c9001bb827ec/'}
+  { title: 'קומדיה', items: [
+    {t:'Les Dieux sont tombés sur la tête',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FApSHlvZpkj6pPQaGDCPgQBoK5BZ.jpg',s:'the-gods-must-be-crazy-1980'},
+    {t:'Tout un papa',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FghWEC3jMO53ygHYMcOmqN1F8tF5.jpg',s:'worlds-greatest-dad-2009'},
+    {t:'Une soirée d\'enfer',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fd%2Fgracenote%2Fdc80d945be27ef7342e34ccefdd69393.jpg',s:'take-me-home-tonight-2011'},
+    {t:'Air Bud',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F4%2Fgracenote%2F45065a188c3356458d298badfe6b3a55.jpg',s:'air-bud-1997'},
+    {t:'200 Pounds Beauty',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fa%2Fgracenote%2Fabdca97a73cf5aeb533f2f815ecac8e8.jpg',s:'200-pounds-beauty-2006'},
+    {t:'Dark Star',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fe%2Fgracenote%2Fe7377ff430c7c0900924782d7aa4c66c.jpg',s:'dark-star-1974'}
   ]}
 ];
 
@@ -118,7 +95,7 @@ function render(cats) {
     var h2 = document.createElement('h2'); h2.textContent = cat.title; row.appendChild(h2);
     var strip = document.createElement('div'); strip.className = 'strip';
     cat.items.forEach(function (m) {
-      var a = document.createElement('a'); a.className = 'card'; a.href = PLUTO + m.hr;
+      var a = document.createElement('a'); a.className = 'card'; a.href = PLEX + m.s;
       var img = document.createElement('img'); img.loading = 'lazy'; img.alt = m.t; img.src = m.th; a.appendChild(img);
       var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.t; a.appendChild(nm);
       var gn = document.createElement('div'); gn.className = 'gn'; gn.textContent = m.g; a.appendChild(gn);
@@ -129,12 +106,6 @@ function render(cats) {
   });
 }
 render(CATS);
-
-(function refresh() {
-  fetch('/api/catalog?type=movies').then(function (r) { return r.json(); }).then(function (d) {
-    if (d.carousels && d.carousels.length) render(d.carousels);
-  }).catch(function () {});
-})();
 </script>
 </body>
 </html>

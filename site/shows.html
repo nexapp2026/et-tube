@@ -19,6 +19,8 @@
   .card .gn { font-size: 11px; color: var(--mut); margin-top: 1px; }
   .card:active img { box-shadow: 0 0 0 3px var(--gold); border-color: var(--gold); }
   #loading { text-align: center; padding: 60px 0; color: var(--mut); font-size: 16px; }
+  .browse-btn { display: block; margin: 30px auto; padding: 14px 32px; background: var(--gold); color: #1a1a1a; font: bold 16px Arial, sans-serif; border: none; border-radius: 10px; cursor: pointer; text-decoration: none; text-align: center; max-width: 280px; }
+  .browse-btn:active { opacity: .8; }
   @media (min-width: 500px) { .card { width: 140px; } .card img { width: 140px; height: 210px; } }
 </style>
 </head>
@@ -27,96 +29,24 @@
   <div>
     <a class="back" href="/home.html"><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>חזרה</a>
     <h1>סדרות</h1>
-    <p>חינם · צרפתית</p>
+    <p>חינם · Plex</p>
   </div>
 </header>
-<div id="content"><div id="loading">טוען סדרות...</div></div>
-<script>
-var PLUTO = 'https://pluto.tv/fr';
-var CATS = [
-  { title: 'סדרות חדשות', items: [
-    {t:'Soko Linz',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6afdc8b08745754612bf49a2/poster_1795016881683.jpg?format=webp',hr:'/shows/soko-linz/'},
-    {t:'Cœur océan',g:'Romance',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6332aeea48fe5f0013fb29a8/poster_1768200440919.jpg?format=webp',hr:'/shows/coeur-ocean-fr/'},
-    {t:'17 ans et maman',g:'Téléréalité',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6ac4c6a3a586c4b3c913deec/poster_1791280822486.jpg?format=webp',hr:'/shows/teen-mom-girls-night-in-ptv3/'},
-    {t:'Help! Secret Relationship',g:'Téléréalité',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6ac3671073415cc4aea9e67d/poster_1791190801725.jpg?format=webp',hr:'/shows/help-im-in-a-secret-relationship-ptv3/'},
-    {t:'Ex On The Beach',g:'Téléréalité',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6ac3bcdbda71d9a75f303313/poster_1791213525928.jpg?format=webp',hr:'/shows/ex-on-the-beach-ptv8/'},
-    {t:'Caught In The Act',g:'Téléréalité',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6abfcca5b60195e27e27e272/poster_1790954661839.jpg?format=webp',hr:'/shows/caught-in-the-act-unfaithful-ptv3/'},
-    {t:'17 ans et maman : Vacances',g:'Téléréalité',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6ac4a918b60195e27e065f92/poster_1791273241697.jpg?format=webp',hr:'/shows/teen-mom-family-reunion-ptv3/'},
-    {t:'17 ans et maman UK',g:'Téléréalité',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6ac4b890f5794482345ac3d6/poster_1791277201737.jpg?format=webp',hr:'/shows/teen-mom-uk-next-generation-ptv3/'},
-    {t:'Celebrity Ex on the Beach',g:'Téléréalité',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6ac346b9da71d9a75f804989/poster_1791182521969.jpg?format=webp',hr:'/shows/celebrity-ex-on-the-beach-ptv4/'}
-  ]},
-  { title: 'הנצפות ביותר', items: [
-    {t:'Walker Texas Ranger',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/61162089bd1d980013b02ffd/poster_1747381007593.jpg?format=webp',hr:'/shows/walker-texas-ranger-ptv3/'},
-    {t:'SODA',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6ab3a1b89abe27364ce39f7b/poster_1790157241714.jpg?format=webp',hr:'/shows/soda/'},
-    {t:'Alerte Cobra',g:'Action',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6363640d8515d300131c95b3/standard2_3_1774603441178.jpg?format=webp',hr:'/shows/alerte-cobra-fr/'},
-    {t:'Dawson',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/69c5569827ed3c42e3a0f154/poster_1774540441065.jpg?format=webp',hr:'/shows/dawsons-creek-ptv1/'},
-    {t:'Rex, chien flic',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6a0d6733aac2f7c6ecc1763e/poster_1779263284589.jpg?format=webp',hr:'/shows/rex/'},
-    {t:'Jag',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6641efe0af79c70013dc9ce7/standard2_3_1785878641517.jpg?format=webp',hr:'/shows/jag-fr/'},
-    {t:'Hélène et les garçons',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6049f8ad34b28d001a37528b/standard2_3_1774604520974.jpg?format=webp',hr:'/shows/helen-and-the-boys-fr/'},
-    {t:'Plus Belle la Vie',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/66599fa7f9326800136e0d02/standard2_3_1774604530196.jpg?format=webp',hr:'/shows/plus-belle-la-vie-fr-ptv3/'},
-    {t:"Les filles d'à côté",g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/60599e5c8119a5001a7185d8/standard2_3_1774604881012.jpg?format=webp',hr:'/shows/les-filles-da-cote-fr/'},
-    {t:'Un Gars Une Fille',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6373a8f6eaede8001374b213/standard2_3_1774606320989.jpg?format=webp',hr:'/shows/un-gars-une-fille-fr/'},
-    {t:'Sabrina',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/65f95c851703d80013827c0f/standard2_3_1783621441863.jpg?format=webp',hr:'/shows/sabrina-the-teenage-witch-fr-ptv1/'},
-    {t:"Faites Entrer L'Accusé",g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/665711b9a086180013d7d411/standard2_3_1774603440996.jpg?format=webp',hr:'/shows/faites-entrer-laccuse-fr/'},
-    {t:'Yu-Gi-Oh!',g:'Anime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/64a677502273310013f16ce8/standard2_3_1785193921788.jpg?format=webp',hr:'/shows/yu-gi-oh-fr/'},
-    {t:"Le miracle de l'amour",g:'Romance',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/60599ea98119a5001a718fff/standard2_3_1774606705056.jpg?format=webp',hr:'/shows/le-miracle-de-lamour-fr/'},
-    {t:'Cut',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6a1576287c10648245ca34ae/poster_1779791403708.jpg?format=webp',hr:'/shows/cut-ptv2/'},
-    {t:"Les Vacances De L'amour",g:'Romance',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6a2baa391718969e36819816/poster_1781246521989.jpg?format=webp',hr:'/shows/les-vacances-de-lamour/'},
-    {t:'Crimes sur le vif',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/68921424df1220b5353b7079/standard2_3_1774606703103.jpg?format=webp',hr:'/shows/see-no-evil-ptv3/'},
-    {t:'Daria',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6694e0d82fca0600136aa842/standard2_3_1783410480945.jpg?format=webp',hr:'/shows/daria-ptv5/'},
-    {t:'Flynn Carson',g:'Science-Fiction',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/679c7ecc15e36300140629cf/standard2_3_1774604521142.jpg?format=webp',hr:'/shows/the-librarians/'},
-    {t:'Les années fac',g:'Comédie',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/612de133dc29d20013b750fa/standard2_3_1776241801275.jpg?format=webp',hr:'/shows/les-annees-fac-fr/'}
-  ]},
-  { title: 'מותחנים', items: [
-    {t:'Affaires non classées',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/686fca3b11ea7bc40a4820af/poster_1768266721520.jpg?format=webp',hr:'/shows/silent-witness-ptv3/'},
-    {t:'Waking the Dead',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6126587f207069001403e70a/poster_1768091723625.jpg?format=webp',hr:'/shows/waking-the-dead-series-1-fr/'},
-    {t:'Stockholm Requiem',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/694a9ac0d405d15a958237c5/poster_1784812322258.jpg?format=webp',hr:'/shows/sthlm-rekviem/'},
-    {t:'McMafia',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/66a34ad9613493001396959c/standard2_3_1776246121347.jpg?format=webp',hr:'/shows/mcmafia/'},
-    {t:'Whitechapel',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/66a23a0894a1840013cc968d/standard2_3_1776249721894.jpg?format=webp',hr:'/shows/whitechapel-ptv4/'},
-    {t:'Meurtres En Sommeil',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/655da5882f9f5b0013f7fc62/poster_1768262761320.jpg?format=webp',hr:'/shows/waking-the-dead-series-009-fr/'},
-    {t:'Mammon',g:'Thriller',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6a2a8e2987a403a7cf26523e/poster_1781173801975.jpg?format=webp',hr:'/shows/mammon/'},
-    {t:'MotherFatherSon',g:'Drame',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/655b16381d1d8e001352f57d/standard2_3_1776250086075.jpg?format=webp',hr:'/shows/motherfatherson-fr/'},
-    {t:'Rillington Place',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/66a23cd8b20e790013d2610e/poster.jpg?format=webp',hr:'/shows/rillington-place/'},
-    {t:'Nordholm',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6a2165f0812ca100165d86a7/poster_1780573681853.jpg?format=webp',hr:'/shows/meurtres-a-nordholm/'},
-    {t:'Waking the Dead: S2',g:'Crime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/61274239256bf20015afc65b/poster_1784588761915.jpg?format=webp',hr:'/shows/waking-the-dead-series-2-fr/'}
-  ]},
-  { title: 'כדורגל', items: [
-    {t:'Inazuma Eleven',g:'Anime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6137732974c96b001318adde/standard2_3_1774603800989.jpg?format=webp',hr:'/shows/inazuma-eleven-fr/'},
-    {t:'Olive et Tom',g:'Anime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6698c3149700930013831439/standard2_3_1774606321041.jpg?format=webp',hr:'/shows/captain-tsubasa-ptv1/'},
-    {t:'Inazuma Eleven Go Galaxy',g:'Anime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/64941e70c5ae3500135e277f/standard2_3_1788364472443.jpg?format=webp',hr:'/shows/inazuma-eleven-go-galaxy-fr/'},
-    {t:'Inazuma Eleven Go Chrono Stone',g:'Anime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/64886c889cb24a001326ca33/standard2_3_1785419281952.jpg?format=webp',hr:'/shows/inazuma-eleven-go-chrono-stone-fr/'},
-    {t:'Inazuma Eleven Go',g:'Anime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6482fdcd91275e001a4379bd/standard2_3_1785193921729.jpg?format=webp',hr:'/shows/inazuma-eleven-go-fr/'},
-    {t:'Olive et Tom : le Retour',g:'Anime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/67c02f3024139d86a968b33f/standard2_3_1776249002478.jpg?format=webp',hr:'/shows/olive-et-tom-le-retour/'},
-    {t:"L'école des Champions",g:'Anime',th:'https://wwwimage-us.plutostatic.tv/thumbnails/photos/w300-q80/pplcrn/ptvm/series/6a198404812ca10016442b4d/poster_1780057092916.jpg?format=webp',hr:'/shows/goal/'}
-  ]}
-];
-
-function render(cats) {
-  var box = document.getElementById('content');
-  box.textContent = '';
-  cats.forEach(function (cat) {
-    if (!cat.items.length) return;
-    var row = document.createElement('div'); row.className = 'row';
-    var h2 = document.createElement('h2'); h2.textContent = cat.title; row.appendChild(h2);
-    var strip = document.createElement('div'); strip.className = 'strip';
-    cat.items.forEach(function (m) {
-      var a = document.createElement('a'); a.className = 'card'; a.href = PLUTO + m.hr;
-      var img = document.createElement('img'); img.loading = 'lazy'; img.alt = m.t; img.src = m.th; a.appendChild(img);
-      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.t; a.appendChild(nm);
-      var gn = document.createElement('div'); gn.className = 'gn'; gn.textContent = m.g; a.appendChild(gn);
-      strip.appendChild(a);
-    });
-    row.appendChild(strip);
-    box.appendChild(row);
-  });
-}
-render(CATS);
-
-(function refresh() {
-  fetch('/api/catalog?type=shows').then(function (r) { return r.json(); }).then(function (d) {
-    if (d.carousels && d.carousels.length) render(d.carousels);
-  }).catch(function () {});
-})();
-</script>
+<div id="content">
+  <div class="row">
+    <h2>סדרות חינם ב-Plex</h2>
+    <div class="strip">
+      <a class="card" href="https://watch.plex.tv/fr/show/the-bold-and-the-beautiful"><img loading="lazy" alt="Amour, Gloire et Beauté" src="https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F3yJerIpmFaGh5XbBRfpHb68T2of.jpg"><div class="nm">Amour, Gloire et Beauté</div><div class="gn">Drame</div></a>
+      <a class="card" href="https://watch.plex.tv/fr/show/21-jump-street"><img loading="lazy" alt="21 Jump Street" src="https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F1mBJfmpETbRdBqP7bCaXMGjUBab.jpg"><div class="nm">21 Jump Street</div><div class="gn">Crime</div></a>
+      <a class="card" href="https://watch.plex.tv/fr/show/farscape"><img loading="lazy" alt="Farscape" src="https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FniATMVxTIiJJHMtq2Lu7SP3kRtA.jpg"><div class="nm">Farscape</div><div class="gn">Science-Fiction</div></a>
+      <a class="card" href="https://watch.plex.tv/fr/show/hunter-1"><img loading="lazy" alt="Hunter" src="https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F6PIASOz3ExGWCo1CBQsLi2hUJuq.jpg"><div class="nm">Hunter</div><div class="gn">Action</div></a>
+      <a class="card" href="https://watch.plex.tv/fr/show/getting-on"><img loading="lazy" alt="Getting On" src="https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F5HYqIaQeVDE4j5FYaGPjYFqMnOp.jpg"><div class="nm">Getting On</div><div class="gn">Comédie</div></a>
+      <a class="card" href="https://watch.plex.tv/fr/show/wiseguy"><img loading="lazy" alt="Wiseguy" src="https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FmcBHfKTlO8RDDTbLMaTtxEuRMm.jpg"><div class="nm">Wiseguy</div><div class="gn">Crime</div></a>
+      <a class="card" href="https://watch.plex.tv/fr/show/sherlock-holmes-1954"><img loading="lazy" alt="Sherlock Holmes" src="https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FyH7WuJCn7VS5XBMCHbwT0lBpjBT.jpg"><div class="nm">Sherlock Holmes</div><div class="gn">Mystère</div></a>
+      <a class="card" href="https://watch.plex.tv/fr/show/pee-wees-playhouse"><img loading="lazy" alt="Pee-wee's Playhouse" src="https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F3fz9yjQJiuL2bL0MpbCF32506xf.jpg"><div class="nm">Pee-wee's Playhouse</div><div class="gn">Comédie</div></a>
+    </div>
+  </div>
+  <a class="browse-btn" href="https://watch.plex.tv/fr/explore/tv-shows">עוד סדרות ב-Plex</a>
+</div>
 </body>
 </html>
