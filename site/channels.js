@@ -34,7 +34,10 @@ var CHANNELS = {
     ['RMC Découverte', 'Documentaires', '#f77f00', 'hls', 'https://d16zzycxcd0m0r.cloudfront.net' + CF + 'cc-hixvx5kymecr9/RMC_Decouverte_FR.m3u8'],
     ['RMC Life', 'Divertissement', '#f77f00', 'hls', 'https://d3dcdjv6dx07iz.cloudfront.net' + CF + 'cc-eaaww2dyp3iih/RMC_Life_FR.m3u8'],
     ['Syfy', 'Séries', '#6b2fa0', 'hls', EU + 'syfy/live.livx/playlist.m3u8'],
-    ['13ème Rue', 'Séries', '#c41e3a', 'hls', EU + '13eme_rue/live.livx/playlist.m3u8']
+    ['RTL9', 'Séries', '#00529b', 'hls', EU + 'rtl_9/live.livx/playlist.m3u8'],
+    ['Série Club', 'Séries', '#e30613', 'hls', EU + 'serie_club/live.livx/playlist.m3u8'],
+    ['Téva', 'Divertissement', '#e84393', 'hls', EU + 'teva/live.livx/playlist.m3u8'],
+    ['Paris Première', 'Divertissement', '#1a1a2e', 'hls', EU + 'paris_premiere/live.livx/playlist.m3u8']
   ]
 };
 // The channel's own logo, and the plate behind it ('d' = dark plate, for a white logo).
@@ -45,9 +48,9 @@ var LOGO = {
   'M6': 'm6.png', 'W9': 'w9.png', '6ter': '6ter.png',
   'CNEWS': 'cnews.png', 'CNEWS Prime': 'cnews.png', 'franceinfo': 'franceinfo.png', 'Sport en France': 'sportenfrance.png',
   'Euronews': 'euronews.png', "L'Équipe": 'lequipe.png', 'RMC Life': 'rmclife.jpg',
-  'Syfy': 'syfy.png', '13ème Rue': '13emerue.png',
+  'Syfy': 'syfy.png', 'RTL9': 'rtl9.png', 'Série Club': 'serieclub.png', 'Téva': 'teva.png', 'Paris Première': 'parispremiere.png',
 };
-var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1, 'Syfy': 1, '13ème Rue': 1 };
+var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1 };
 // What each filter button shows.
 var KIND = { 'חדשות': 'news', 'Info': 'news', 'Sport': 'sport' };
 var ALL = [];
