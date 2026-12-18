@@ -1,48 +1,59 @@
 export async function onRequestGet({ request }) {
   var url = new URL(request.url);
   var type = url.searchParams.get('type') || 'movies';
+
   var target = type === 'shows'
-    ? 'https://pluto.tv/fr/shows/'
-    : 'https://pluto.tv/fr/movies/';
+    ? 'https://www.france.tv/series-et-fictions/'
+    : 'https://www.france.tv/films/';
 
   var resp;
   try {
     resp = await fetch(target, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Safari/537.36',
-        'Accept': 'text/html',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml',
         'Accept-Language': 'fr-FR,fr;q=0.9'
       }
     });
   } catch (e) {
     return Response.json({ error: 'fetch' }, { status: 502 });
   }
-
   if (!resp.ok) return Response.json({ error: 'upstream' }, { status: 502 });
 
   var html = await resp.text();
-  var match = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
-  if (!match) return Response.json({ error: 'parse' }, { status: 502 });
 
-  try {
-    var nd = JSON.parse(match[1]);
-    var queries = nd.props?.pageProps?.dehydratedState?.queries || [];
-    var carousels = queries
-      .filter(function (q) { return q.queryKey[0] === 'carousel-data-fr'; })
-      .map(function (c) {
-        var r = c.state?.data?.carouselData?.result || {};
-        var items = (r.data || []).map(function (m) {
-          return { t: m.title, g: m.genre, th: m.thumb, hr: m.href };
-        });
-        var title = decodeURIComponent((r.title || '').replace(/\+/g, ' '));
-        return { title: title, items: items };
-      })
-      .filter(function (c) { return c.items.length > 0; });
+  var linkRe = type === 'shows'
+    ? /<a[^>]*href="(\/series-et-fictions\/[^"]+\.html)"[^>]*>([\s\S]*?)<\/a>/g
+    : /<a[^>]*href="(\/films\/[^"]+\.html)"[^>]*>([\s\S]*?)<\/a>/g;
 
-    return Response.json({ carousels: carousels }, {
-      headers: { 'Cache-Control': 'public, max-age=7200' }
-    });
-  } catch (e) {
-    return Response.json({ error: 'json' }, { status: 502 });
+  var items = [];
+  var seen = {};
+  var m;
+
+  while ((m = linkRe.exec(html)) !== null) {
+    var href = m[1];
+    var block = m[2];
+    if (href.indexOf('toutes-les-videos') !== -1 || seen[href]) continue;
+    seen[href] = true;
+
+    var imgM = block.match(/src="(https:\/\/medias\.france\.tv\/[^"]+)"/);
+    if (!imgM) continue;
+
+    var slugM = href.match(/\d+-(.+)\.html$/);
+    if (!slugM) continue;
+    var title = decodeURIComponent(slugM[1]).replace(/-/g, ' ');
+    title = title.charAt(0).toUpperCase() + title.slice(1);
+
+    var genreM = href.match(/films-([\w-]+)\//);
+    var genre = genreM ? genreM[1] : '';
+
+    items.push({ t: title, i: imgM[1], u: href, g: genre });
   }
+
+  return Response.json({ items: items, ts: Date.now() }, {
+    headers: {
+      'Cache-Control': 'public, max-age=21600',
+      'Access-Control-Allow-Origin': '*'
+    }
+  });
 }

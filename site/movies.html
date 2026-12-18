@@ -19,6 +19,9 @@
   .card .gn { font-size: 11px; color: var(--mut); margin-top: 1px; }
   .card:active img { box-shadow: 0 0 0 3px var(--gold); border-color: var(--gold); }
   #loading { text-align: center; padding: 60px 0; color: var(--mut); font-size: 16px; }
+  .info { font-size: 12px; color: var(--mut); margin-top: 6px; }
+  .browse { display: block; margin: 30px auto; padding: 14px 32px; background: var(--gold); color: #1a1a1a; font: bold 16px Arial, sans-serif; border: none; border-radius: 10px; cursor: pointer; text-decoration: none; text-align: center; max-width: 280px; }
+  .browse:active { opacity: .8; }
   @media (min-width: 500px) { .card { width: 140px; } .card img { width: 140px; height: 210px; } }
 </style>
 </head>
@@ -27,85 +30,91 @@
   <div>
     <a class="back" href="/home.html"><svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>חזרה</a>
     <h1>סרטים</h1>
-    <p>חינם · Plex</p>
+    <p>חינם · france.tv</p>
   </div>
 </header>
 <div id="content"><div id="loading">טוען סרטים...</div></div>
 <script>
-var PLEX = 'https://watch.plex.tv/fr/movie/';
-var CATS = [
-  { title: 'אקשן ולחימה', items: [
-    {t:'La Fureur de vaincre',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F3Klnn3UITqBKv6pAp6IlE9bdLc1.jpg',s:'fist-of-fury-1972'},
-    {t:'Big Boss',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FmgstYiKfPdPGZfxe3LnBoNwpy23.jpg',s:'the-big-boss-1971'},
-    {t:'Double Dragon',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FzSq2c11UmmeYjNFW0L5ZEfOWg9r.jpg',s:'twin-dragons-1992'},
-    {t:'The Street Fighter',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F1%2Fgracenote%2F1da9820901c7a69d1e742b5f0c257fd0.jpg',s:'the-street-fighter-1974'},
-    {t:'La Main de fer',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F2%2Fgracenote%2F223c6a97cae6fb9300379f348ce8a3d5.jpg',s:'five-fingers-of-death-1972'},
-    {t:'Un seul bras les tua tous',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F0%2Fgracenote%2F0346aaf85c013f2c7ec60bbefd64f447.jpg',s:'one-armed-swordsman-1967'},
-    {t:'Le bras armé de Wang Yu',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Ff%2Fgracenote%2Ffe4123d9f4b45ed995c1d2a7c8696eb2.jpg',s:'master-of-the-flying-guillotine-1976'},
-    {t:'Prison On Fire',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fa%2Fgracenote%2Faae9ee0081433cef9b3d125de7740afb.jpg',s:'prison-on-fire-1987'},
-    {t:'Beowulf : La Légende Viking',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F2%2Fgracenote%2F2426d4c2f704d8231474896220c376aa.jpg',s:'beowulf-and-grendel-2005'},
-    {t:'747 en péril',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Ff%2Fgracenote%2Ff36a23f016c652efbde6c7176fda5078.jpg',s:'airport-1975-1974'},
-    {t:'Mort ou vif',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F3%2Fgracenote%2F3d3f6e83145041948935fdd6c658db19.jpg',s:'wanted-dead-or-alive-1987'},
-    {t:"L'évadé",g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fc%2Fgracenote%2Fcb318987106ff180419d6ad7484b84ba.jpg',s:'breakout-1975'},
-    {t:'De la part des copains',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F2%2Fgracenote%2F2fd3cb400f1ad900a9d70b5b59cedd72.jpg',s:'cold-sweat-1970'},
-    {t:'La Conquête de la planète des singes',g:'Action',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FyWbU0dhWNbhOYB0aFLP0lIR0wfU.jpg',s:'conquest-of-the-planet-of-the-apes-1972'}
-  ]},
-  { title: 'דרמה וקלאסיקות', items: [
-    {t:'M le maudit',g:'Mystère',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F6%2Fgracenote%2F683ca4d87b304d828b50d885e3c112ea.jpg',s:'m-1931'},
-    {t:'Hantise',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FmP9VbLzffXRh3MzGoS9hx2EhBg6.jpg',s:'gaslight-1944'},
-    {t:'Le Troisième Homme',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FqijhYu3KdBprb9M2mBrN3m2z4Y9.jpg',s:'the-third-man-1949'},
-    {t:'Rashōmon',g:'Crime',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Ff%2Fgracenote%2Ffc6e385bb176f832641cc8cb98ea9e95.jpg',s:'rashomon-1950'},
-    {t:'La soif du Mal',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fassets.fanart.tv%2Ffanart%2Ftouch-of-evil-5de3a38ae13b6.jpg',s:'touch-of-evil-1958'},
-    {t:'La Loi de Téhéran',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F6%2Fgracenote%2F6760dce23befa113b4a2b8af21f7a3dd.jpg',s:'law-of-tehran-2019'},
-    {t:'The Man from Earth',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F0%2Fgracenote%2F09db6675c9e71d1ebe624e7f6ba19231.jpg',s:'the-man-from-earth-2007'},
-    {t:'Frantz',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F5iDaW3eOdbsC2GHXoZIAUfu0B0k.jpg',s:'frantz-2016'},
-    {t:'Quelque part dans le temps',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F0%2Fgracenote%2F0153894afdbe49d1692e8a7ce3e1d7ad.jpg',s:'somewhere-in-time-1980'},
-    {t:"L'Île",g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F4%2Fgracenote%2F463430aaa6f90b637a8c3fcfbcbc67a1.jpg',s:'the-isle-2000'},
-    {t:'Bottle Shock',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fb%2Fgracenote%2Fb80cf3d61d4ab4b3a84f69b2beec7e98.jpg',s:'bottle-shock-2008'},
-    {t:'Shortbus',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fa%2Fgracenote%2Fa99b5f83e0bf41515f57460e9c8465d7.jpg',s:'shortbus-2006'},
-    {t:'Aftermath',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FbODjJ21rJi9CW2sImhP2oWjMBfT.jpg',s:'aftermath-2017'},
-    {t:'The Man from Earth: Holocene',g:'Drame',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Ff%2Fgracenote%2Ff6dae421478d1c181e336a281f36fc4f.jpg',s:'the-man-from-earth-holocene-2017'}
-  ]},
-  { title: 'מתח ופשע', items: [
-    {t:'Charade',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fb%2Fgracenote%2Fbe4f730520f578b2af09f0464e43f1b7.jpg',s:'charade-1963'},
-    {t:'Osterman week-end',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F6%2Fgracenote%2F6179f80492d1bd375988f2802c5a812a.jpg',s:'the-osterman-weekend-1983'},
-    {t:'Pas un bruit',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F0%2Fgracenote%2F0193bf8dc690473705c564a72a9e64b0.jpg',s:'hush-2016'},
-    {t:'La Proie des Ombres',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2F59RmpKS2kpfABPgX1RQmw98AYlX.jpg',s:'what-you-wish-for-2023'},
-    {t:'MK Ultra',g:'Thriller',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fe%2Fgracenote%2Feaa348e5679af4a1e515281d30aab948.jpg',s:'mk-ultra-2022'},
-    {t:'La Nuit des morts-vivants',g:'Horreur',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F6%2Fgracenote%2F660f8eafe3af3f2021944795607e4ec7.jpg',s:'night-of-the-living-dead-1968'},
-    {t:'La Belle et l\'Ordinateur',g:'Science-Fiction',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FiszsH5S93OfUdapxk60F9Tx0xdA.jpg',s:'electric-dreams-1984'},
-    {t:'Dreamscape',g:'Science-Fiction',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fd%2Fgracenote%2Fdaa1dd4c5d9832bb415ad6241521162f.jpg',s:'dreamscape-1984'}
-  ]},
-  { title: 'קומדיה', items: [
-    {t:'Les Dieux sont tombés sur la tête',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FApSHlvZpkj6pPQaGDCPgQBoK5BZ.jpg',s:'the-gods-must-be-crazy-1980'},
-    {t:'Tout un papa',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Foriginal%2FghWEC3jMO53ygHYMcOmqN1F8tF5.jpg',s:'worlds-greatest-dad-2009'},
-    {t:'Une soirée d\'enfer',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fd%2Fgracenote%2Fdc80d945be27ef7342e34ccefdd69393.jpg',s:'take-me-home-tonight-2011'},
-    {t:'Air Bud',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2F4%2Fgracenote%2F45065a188c3356458d298badfe6b3a55.jpg',s:'air-bud-1997'},
-    {t:'200 Pounds Beauty',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fa%2Fgracenote%2Fabdca97a73cf5aeb533f2f815ecac8e8.jpg',s:'200-pounds-beauty-2006'},
-    {t:'Dark Star',g:'Comédie',th:'https://images.plex.tv/photo?size=medium-360&url=https%3A%2F%2Fmetadata-static.plex.tv%2Fe%2Fgracenote%2Fe7377ff430c7c0900924782d7aa4c66c.jpg',s:'dark-star-1974'}
-  ]}
+var FTV = 'https://www.france.tv';
+var GENRE_HE = {
+  'drame': 'דרמה',
+  'comedie': 'קומדיה',
+  'suspense': 'מותחנים',
+  'd-animation': 'אנימציה',
+  '': 'סרטים'
+};
+
+var FALLBACK = [
+  {t:'Incendies',g:'drame',i:'https://medias.france.tv/-OJ7GYwvmCA7hv3TdhjcrIbvfFA/400x0/filters:quality(85):format(webp)/f/c/4/f31df32cb1b148eaa8259c2243eb14cf.jpg',u:'/films/films-drame/9140425-incendies.html'},
+  {t:'Les enfants du temps',g:'d-animation',i:'https://medias.france.tv/xg-xE8DOj_RVsMn2Fkv97TDBf74/400x0/filters:quality(85):format(webp)/e/c/9/2250b0ec44994df0a7594275d13599ce.jpg',u:'/films/films-d-animation/9198412-les-enfants-du-temps.html'},
+  {t:'Fumer fait tousser',g:'comedie',i:'https://medias.france.tv/sj7doohdnMjLpBODbYBMLTap_iI/400x0/filters:quality(85):format(webp)/2/f/1/fc407b5e7c3a4f898209700a9606d1f2.jpg',u:'/films/films-comedie/9130177-fumer-fait-tousser.html'},
+  {t:'Les cadeaux',g:'comedie',i:'https://medias.france.tv/hlbQ0XUVmsasXSVzYy5QgsZn_kY/400x0/filters:quality(85):format(webp)/z/h/x/phpdj9xhz.jpg',u:'/films/films-comedie/9106061-les-cadeaux.html'},
+  {t:'Radioactive',g:'drame',i:'https://medias.france.tv/Lo7WOW25q3Gz-_7Ls6FprYOuHg4/400x0/filters:quality(85):format(webp)/0/4/6/74a232eda2ef47c2a2e83a3c1b358640.jpg',u:'/films/films-drame/9123940-radioactive.html'},
+  {t:'Le Daim',g:'',i:'https://medias.france.tv/4rbs80DU7QIp2POf7wMfTKosvR8/400x0/filters:quality(85):format(webp)/2/u/8/phpyi38u2.jpg',u:'/films/5930811-le-daim.html'},
+  {t:'Romaine par moins 30',g:'comedie',i:'https://medias.france.tv/Ex5Ng8QpnukI4KPaveA-JcgQspI/400x0/filters:quality(85):format(webp)/1/8/9/0ed31aad3fa640dabf29e7141ea41981.jpg',u:'/films/films-comedie/9103539-romaine-par-moins-30.html'},
+  {t:'Kirikou et la sorcière',g:'d-animation',i:'https://medias.france.tv/usbgrZY2sqyVEiQFpQ9rUyx3eco/400x0/filters:quality(85):format(webp)/b/4/c/a6c96fffdad04f91a31764b195f6dc4b.jpg',u:'/films/films-d-animation/9103542-kirikou-et-la-sorciere.html'},
+  {t:'Slumdog Millionaire',g:'drame',i:'https://medias.france.tv/ps6TeKJhR6LMJjpKtKfepHL7wK0/400x0/filters:quality(85):format(webp)/0/6/f/e8639cf9ac774639853814f711c05f60.jpg',u:'/films/films-drame/9084794-slumdog-millionaire.html'},
+  {t:'Dans la brume',g:'suspense',i:'https://medias.france.tv/qqyjTGVcLDMTP_rVjYE2CVMU7-g/400x0/filters:quality(85):format(webp)/9/b/2/ed9b057a86724258ba19802cf89562b9.jpg',u:'/films/films-suspense/9129454-dans-la-brume.html'},
+  {t:'Santa & Cie',g:'comedie',i:'https://medias.france.tv/8It10nenPQnnZEIpl1q6MqwkhW4/400x0/filters:quality(85):format(webp)/5/1/a/5935ce6c63e34b01a48dd7b99cae4a15.jpg',u:'/films/films-comedie/9103529-santa-et-cie.html'},
+  {t:"Non ma fille, tu n'iras pas danser",g:'drame',i:'https://medias.france.tv/eR8s-FlBCvQxdYcaBdOrekPztx8/400x0/filters:quality(85):format(webp)/f/4/0/01e692d064c14a04be04bc604f3c704f.jpg',u:'/films/films-drame/9130087-non-ma-fille-tu-n-iras-pas-danser.html'},
+  {t:'Japanimation',g:'d-animation',i:'https://medias.france.tv/NjsICK4j-9b9YcGaazEfy1CMFlk/400x0/filters:quality(85):format(webp)/0/h/j/phpq13jh0.jpg',u:'/films/films-d-animation/9103548-japanimation.html'},
+  {t:'Le Royaume',g:'suspense',i:'https://medias.france.tv/qqyjTGVcLDMTP_rVjYE2CVMU7-g/400x0/filters:quality(85):format(webp)/9/b/2/ed9b057a86724258ba19802cf89562b9.jpg',u:'/films/films-suspense/9129460-le-royaume.html'}
 ];
+
+function groupByGenre(items) {
+  if (items.length < 30) {
+    return [{ title: 'הבחירה שלנו', items: items }];
+  }
+  var top = items.slice(0, 20);
+  var cats = {};
+  var order = ['drame', 'comedie', 'suspense', 'd-animation'];
+  items.forEach(function(m) {
+    var g = m.g || 'general';
+    if (!cats[g]) cats[g] = [];
+    cats[g].push(m);
+  });
+  var result = [{ title: 'הבחירה שלנו', items: top }];
+  order.forEach(function(g) {
+    if (cats[g] && cats[g].length > 2) {
+      result.push({ title: GENRE_HE[g] || g, items: cats[g] });
+    }
+  });
+  if (cats['general'] && cats['general'].length > 2) {
+    result.push({ title: 'עוד סרטים', items: cats['general'] });
+  }
+  return result;
+}
 
 function render(cats) {
   var box = document.getElementById('content');
   box.textContent = '';
-  cats.forEach(function (cat) {
+  cats.forEach(function(cat) {
     if (!cat.items.length) return;
     var row = document.createElement('div'); row.className = 'row';
     var h2 = document.createElement('h2'); h2.textContent = cat.title; row.appendChild(h2);
     var strip = document.createElement('div'); strip.className = 'strip';
-    cat.items.forEach(function (m) {
-      var a = document.createElement('a'); a.className = 'card'; a.href = PLEX + m.s;
-      var img = document.createElement('img'); img.loading = 'lazy'; img.alt = m.t; img.src = m.th; a.appendChild(img);
+    cat.items.forEach(function(m) {
+      var a = document.createElement('a'); a.className = 'card'; a.href = FTV + m.u;
+      var img = document.createElement('img'); img.loading = 'lazy'; img.alt = m.t; img.src = m.i; a.appendChild(img);
       var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.t; a.appendChild(nm);
-      var gn = document.createElement('div'); gn.className = 'gn'; gn.textContent = m.g; a.appendChild(gn);
+      var gn = document.createElement('div'); gn.className = 'gn'; gn.textContent = GENRE_HE[m.g] || ''; a.appendChild(gn);
       strip.appendChild(a);
     });
     row.appendChild(strip);
     box.appendChild(row);
   });
+  var info = document.createElement('p'); info.className = 'info';
+  info.textContent = 'הסרטים מנוגנים ב-france.tv (חינם, צריך חשבון)';
+  box.appendChild(info);
+  var btn = document.createElement('a'); btn.className = 'browse'; btn.href = FTV + '/films/';
+  btn.textContent = 'עוד סרטים ב-france.tv'; box.appendChild(btn);
 }
-render(CATS);
+
+render(groupByGenre(FALLBACK));
+
+fetch('/api/catalog?type=movies').then(function(r) { return r.json(); }).then(function(d) {
+  if (d.items && d.items.length > 5) render(groupByGenre(d.items));
+}).catch(function() {});
 </script>
 </body>
 </html>
