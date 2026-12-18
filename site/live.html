@@ -185,7 +185,12 @@ function playHls(c, round) {
     });
     h.on(Hls.Events.MANIFEST_PARSED, function () {
       var best = 0;
-      h.levels.forEach(function (l, i) { if (!round && l.bitrate < known * 0.3 && (l.height || 0) <= 540) best = i; });
+      if (c.name === 'M6') {
+        h.levels.forEach(function (l, i) { if (l.height <= 540) best = i; });
+        h.autoLevelCapping = best;
+      } else {
+        h.levels.forEach(function (l, i) { if (!round && l.bitrate < known * 0.3 && (l.height || 0) <= 540) best = i; });
+      }
       h.startLevel = best; h.startLoad(-1);
     });
     h.on(Hls.Events.FRAG_LOADING, function (e, d) { piece = d.frag; });
