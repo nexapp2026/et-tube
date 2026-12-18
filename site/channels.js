@@ -37,7 +37,8 @@ var CHANNELS = {
     ['Téva', 'Divertissement', '#e84393', 'hls', EU + 'teva/live.livx/playlist.m3u8'],
     ['Paris Première', 'Divertissement', '#1a1a2e', 'hls', EU + 'paris_premiere/live.livx/playlist.m3u8'],
     ['Ushuaïa TV', 'Documentaires', '#e85d04', 'hls', EU + 'ushuaia/live.livx/playlist.m3u8'],
-    ['T18', 'Divertissement', '#264653', 'hls', EU + 't18/live.livx/playlist.m3u8']
+    ['T18', 'Divertissement', '#264653', 'hls', EU + 't18/live.livx/playlist.m3u8'],
+    ['NOVO19', 'Généraliste', '#6c2dc7', 'hls', EU + 'novo_19/live.livx/playlist.m3u8']
   ]
 };
 // The channel's own logo, and the plate behind it ('d' = dark plate, for a white logo).
@@ -49,7 +50,7 @@ var LOGO = {
   'CNEWS': 'cnews.png', 'CNEWS Prime': 'cnews.png', 'franceinfo': 'franceinfo.png',
   'Euronews': 'euronews.png', 'RMC Life': 'rmclife.jpg',
   'Syfy': 'syfy.png', 'RTL9': 'rtl9.png', 'Série Club': 'serieclub.png', 'Téva': 'teva.png', 'Paris Première': 'parispremiere.png',
-  'Ushuaïa TV': 'ushuaia.png', 'T18': 't18.png',
+  'Ushuaïa TV': 'ushuaia.png', 'T18': 't18.png', 'NOVO19': 'novo19.png',
 };
 var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1, 'T18': 1 };
 // What each filter button shows.
