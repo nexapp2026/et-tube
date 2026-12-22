@@ -17,12 +17,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Shows who is calling over the video on the car screen (name and number, nothing is kept). -->
-    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <uses-permission android:name="android.permission.READ_CALL_LOG" />
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-feature android:name="android.hardware.telephony" android:required="false" />
-
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <!--
@@ -68,21 +62,6 @@
             android:name=".PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
-
-        <!-- Calls of WhatsApp and the like, read from their notification. Only Android can start it, and
-             only after the owner switched it on. -->
-        <service
-            android:name=".CallNotices"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.notification.default_filter_types"
-                android:value="alerting|silent|conversations|ongoing" />
-        </service>
 
         <!-- Android's answer while installing an update of the app. -->
         <receiver

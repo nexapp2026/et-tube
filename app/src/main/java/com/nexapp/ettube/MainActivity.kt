@@ -300,7 +300,6 @@ class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var web: CarWebView
     private lateinit var navBar: LinearLayout
-    private lateinit var callBanner: CallBanner
     private val navTabs = ArrayList<TextView>()
     /** True while the YouTube pages on screen were reached through the "music" entry of the menu. */
     private var musicChosen = false
@@ -485,8 +484,6 @@ class MainActivity : Activity() {
         )
         buildSwitch()
         setContentView(root)
-        callBanner = CallBanner(this, root, { displayId() != Display.DEFAULT_DISPLAY }, ::onCall)
-        callBanner.start()
         buildSession()
 
         // Android 15 draws apps under the system bars. Keep the page clear of them and of the keyboard.
@@ -824,37 +821,7 @@ class MainActivity : Activity() {
         web.evaluateJavascript("window.__etMedia&&window.__etMedia('$cmd')", null)
     }
 
-    /* A call stops the video. When the call is over, a video that was playing goes on by itself. */
-    private var pausedAt = 0L
-    private var resumeAfterCall = false
-    private var resumeTries = 0
-
-    private fun onCall(active: Boolean) {
-        handler.removeCallbacks(afterCall)
-        if (active) resumeAfterCall = !userPaused &&
-            (resumeAfterCall || playing || (pausedAt > 0 && SystemClock.elapsedRealtime() - pausedAt < 3000))
-        else if (resumeAfterCall) {
-            resumeTries = 0
-            handler.postDelayed(afterCall, 1500)
-        }
-    }
-
-    /* The phone may hold the sound a few seconds longer and stop the video again: five tries at most. */
-    private val afterCall = object : Runnable {
-        override fun run() {
-            if (userPaused || playing || webPaused || resumeTries >= 5) {
-                resumeAfterCall = false
-                return
-            }
-            resumeTries++
-            Journal.add("call: over, the video goes on ($resumeTries)")
-            web.evaluateJavascript("window.__etMedia&&window.__etMedia('play')", null)
-            handler.postDelayed(this, 2500)
-        }
-    }
-
     private fun setPlayback(playing: Boolean) {
-        if (this.playing && !playing) pausedAt = SystemClock.elapsedRealtime()
         this.playing = playing
         handler.removeCallbacks(idleStop)
         if (playing) {
@@ -1046,11 +1013,9 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(displayId() != Display.DEFAULT_DISPLAY)
         handler.removeCallbacks(openDim)
         handler.postDelayed(openDim, 1500)
-        callBanner.listen()
-        // One question at a time: who is calling comes after the one about notifications.
-        if (displayId() == Display.DEFAULT_DISPLAY && !askForNotifications()) callBanner.askOnPhone()
-        // Updates are offered on the phone only, never on the car screen.
+        // Updates and notifications are offered on the phone only, never on the car screen.
         if (displayId() == Display.DEFAULT_DISPLAY) {
+            askForNotifications()
             Updater.check(this, cameBack, intent?.getStringExtra("ettube_update_info"))
             cameBack = false
             intent?.removeExtra("ettube_update_info")
@@ -1151,7 +1116,6 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         Journal.add("onDestroy finishing=$isFinishing")
         Updater.forget(this)
-        callBanner.stop()
         handler.removeCallbacksAndMessages(null)
         try {
             unregisterReceiver(screenEvents)
