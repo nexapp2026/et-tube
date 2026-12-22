@@ -806,6 +806,26 @@ class MainActivity : Activity() {
                     override fun onStop() = media("pause")
                     override fun onSkipToNext() = media("next")
                     override fun onSkipToPrevious() = media("prev")
+                    override fun onFastForward() = media("next")
+                    override fun onRewind() = media("prev")
+                    override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+                        val event = if (Build.VERSION.SDK_INT >= 33)
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, android.view.KeyEvent::class.java)
+                        else @Suppress("DEPRECATION")
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+                        if (event?.action == android.view.KeyEvent.ACTION_DOWN) {
+                            when (event.keyCode) {
+                                android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
+                                android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+                                android.view.KeyEvent.KEYCODE_CHANNEL_UP -> { media("next"); return true }
+                                android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+                                android.view.KeyEvent.KEYCODE_MEDIA_REWIND,
+                                android.view.KeyEvent.KEYCODE_CHANNEL_DOWN -> { media("prev"); return true }
+                            }
+                            Journal.add("media button keyCode=${event.keyCode}")
+                        }
+                        return super.onMediaButtonEvent(mediaButtonIntent)
+                    }
                 })
                 isActive = true
             }
@@ -838,7 +858,8 @@ class MainActivity : Activity() {
                     .setActions(
                         PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
                             PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
-                            PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                            PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+                            PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND
                     )
                     .setState(
                         if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
@@ -946,6 +967,26 @@ class MainActivity : Activity() {
 
     private fun showSwitch() {
         layoutNav()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        when (keyCode) {
+            android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
+            android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+            android.view.KeyEvent.KEYCODE_CHANNEL_UP,
+            android.view.KeyEvent.KEYCODE_DPAD_UP -> { media("next"); return true }
+            android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            android.view.KeyEvent.KEYCODE_MEDIA_REWIND,
+            android.view.KeyEvent.KEYCODE_CHANNEL_DOWN,
+            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> { media("prev"); return true }
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> { media("play"); return true }
+            android.view.KeyEvent.KEYCODE_MEDIA_PAUSE,
+            android.view.KeyEvent.KEYCODE_MEDIA_STOP -> { media("pause"); return true }
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                media(if (playing) "pause" else "play"); return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     @Deprecated("Deprecated in Java")
