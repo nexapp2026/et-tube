@@ -21,6 +21,10 @@ var CHANNELS = {
     ['M6', 'Généraliste', '#f47920', 'hls', EU + 'm6_fr/live.livx/playlist.m3u8'],
     ['W9', 'Divertissement', '#d4005c', 'hls', EU + 'w9_fr/live.livx/playlist.m3u8'],
     ['6ter', 'Famille', '#7ab648', 'hls', EU + '6ter_fr/live.livx/playlist.m3u8'],
+    ['France 2', 'Généraliste', '#f1572d', 'hls', EU + 'france_2/live.livx/playlist.m3u8'],
+    ['France 3', 'Généraliste', '#0060a9', 'hls', EU + 'france_3/live.livx/playlist.m3u8'],
+    ['France 4', 'Jeunesse', '#6e2585', 'hls', EU + 'france_4/live.livx/playlist.m3u8'],
+    ['France 5', 'Documentaires', '#00a86b', 'hls', EU + 'france_5/live.livx/playlist.m3u8'],
     ['CNEWS', 'Info', '#e63946', 'dm', 'x3b68jn'],
 
     ['franceinfo', 'Info', '#ffd60a', 'dm', 'x9rji6o'],
@@ -31,7 +35,6 @@ var CHANNELS = {
     ['RMC Life', 'Divertissement', '#f77f00', 'hls', 'https://d3dcdjv6dx07iz.cloudfront.net' + CF + 'cc-eaaww2dyp3iih/RMC_Life_FR.m3u8'],
     ['Syfy', 'Séries', '#6b2fa0', 'hls', EU + 'syfy/live.livx/playlist.m3u8'],
     ['RTL9', 'Séries', '#00529b', 'hls', EU + 'rtl_9/live.livx/playlist.m3u8'],
-    ['Série Club', 'Séries', '#e30613', 'hls', EU + 'serie_club/live.livx/playlist.m3u8'],
     ['Téva', 'Divertissement', '#e84393', 'hls', EU + 'teva/live.livx/playlist.m3u8'],
     ['Paris Première', 'Divertissement', '#1a1a2e', 'hls', EU + 'paris_premiere/live.livx/playlist.m3u8'],
     ['Ushuaïa TV', 'Documentaires', '#e85d04', 'hls', EU + 'ushuaia/live.livx/playlist.m3u8'],
@@ -47,7 +50,8 @@ var LOGO = {
   'M6': 'm6.png', 'W9': 'w9.png', '6ter': '6ter.png',
   'CNEWS': 'cnews.png', 'franceinfo': 'franceinfo.png',
   'Euronews': 'euronews.png', 'RMC Story': 'rmcstory.png', 'RMC Découverte': 'rmcdecouverte.png', 'RMC Life': 'rmclife.png',
-  'Syfy': 'syfy.png', 'RTL9': 'rtl9.png', 'Série Club': 'serieclub.png', 'Téva': 'teva.png', 'Paris Première': 'parispremiere.png',
+  'France 2': 'france2.png', 'France 3': 'france3.png', 'France 4': 'france4.png', 'France 5': 'france5.png',
+  'Syfy': 'syfy.png', 'RTL9': 'rtl9.png', 'Téva': 'teva.png', 'Paris Première': 'parispremiere.png',
   'Ushuaïa TV': 'ushuaia.png', 'T18': 't18.png', 'NOVO19': 'novo19.png',
 };
 var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1, 'T18': 1 };

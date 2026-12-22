@@ -25,9 +25,12 @@ EXPECTED=(
   "\\['RMC Story',"
   "\\['RMC Découverte',"
   "\\['RMC Life',"
+  "\\['France 2',"
+  "\\['France 3',"
+  "\\['France 4',"
+  "\\['France 5',"
   "\\['Syfy',"
   "\\['RTL9',"
-  "\\['Série Club',"
   "\\['Téva',"
   "\\['Paris Première',"
   "\\['Ushuaïa TV',"
@@ -42,7 +45,8 @@ NAMES=(
   "CNEWS" "franceinfo"
   "Euronews"
   "RMC Story" "RMC Découverte" "RMC Life"
-  "Syfy" "RTL9" "Série Club" "Téva" "Paris Première"
+  "France 2" "France 3" "France 4" "France 5"
+  "Syfy" "RTL9" "Téva" "Paris Première"
   "Ushuaïa TV" "T18" "NOVO19"
 )
 
