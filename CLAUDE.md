@@ -13,3 +13,9 @@ The same rule covers the logo files in `site/logo/` — don't replace, resize or
 - The app runs on Android (WebView APK) and on `et-tube.pages.dev`.
 - Signing key is in the vault (`~/.claude/secrets/`).
 - Hebrew UI; French and Hebrew channels.
+- Car: Hyundai Kona 2026 with Android Auto.
+
+## GitHub Actions minutes — save them (Elie, 22.12.2026)
+- **Site-only changes** (channels, logos, HTML, CSS): add `[no-test]` to the commit message. The emulator test is skipped, saving ~20 minutes per push.
+- **App code changes** (Kotlin, Manifest, Gradle): run the emulator test normally — no `[no-test]`.
+- Never push many small commits in a row; batch changes into one commit when possible.
