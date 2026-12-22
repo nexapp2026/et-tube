@@ -64,7 +64,7 @@ class MainActivity : Activity() {
     /* The four screens of the menu: the app's own home page, YouTube, the live channels, music. */
     private val home = "https://et-tube.pages.dev/home.html"
     private val tube = "https://m.youtube.com/"
-    private val music = "https://m.youtube.com/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"
+    private val music = "https://music.youtube.com/"
     /** The owner's own YouTube: playlists, history, saved videos (shown once signed in). */
     private val library = "https://m.youtube.com/feed/library"
     private val live = "https://et-tube.pages.dev/live.html"
@@ -112,6 +112,33 @@ class MainActivity : Activity() {
         ytm-promoted-video-renderer, ytm-promoted-sparkles-web-renderer, ytm-promoted-sparkles-text-search-renderer,
         ytm-companion-slot, ytm-companion-ad-renderer, ad-slot-renderer, ytm-ad-slot-renderer,
         .ytp-ad-overlay-container, .ytp-ad-message-container, #player-ads { display: none !important; }
+        /* YouTube Music on a wide screen: left alone, the cover is blown up over everything and the buttons
+           hide. Here the whole cover is on the left and the buttons stay on the right. */
+        @media (min-aspect-ratio: 3/2) {
+          ytmusic-player-page[player-fullscreened] #main-panel ytmusic-player#player {
+            position: fixed !important; left: 0 !important; right: auto !important; top: 0 !important; margin: 0 !important;
+            transform: none !important; width: 50vw !important; height: 100vh !important; max-width: none !important; }
+          ytmusic-player-page[player-fullscreened] ytmusic-player#player :is(#song-video, #song-image, .player-wrapper, #movie_player, .html5-video-container) {
+            position: absolute !important; left: 0 !important; top: 0 !important; margin: 0 !important; transform: none !important;
+            width: 100% !important; height: 100% !important; padding: 0 !important; }
+          ytmusic-player-page[player-fullscreened] ytmusic-player#player :is(video, #song-image img) {
+            position: absolute !important; left: 0 !important; top: 0 !important; transform: none !important;
+            width: 100% !important; height: 100% !important; object-fit: contain !important; }
+          ytmusic-player-page[player-fullscreened] ytmusic-player-controls#player-controls {
+            position: fixed !important; left: 50vw !important; right: 0 !important; top: 0 !important;
+            width: 50vw !important; height: 100vh !important; opacity: 1 !important; visibility: visible !important;
+            background: none !important; pointer-events: auto !important; }
+          ytmusic-player-page[player-fullscreened] ytmusic-player#player,
+          ytmusic-player-page[player-fullscreened] ytmusic-player#player * { background-color: transparent !important; }
+          ytmusic-player-page[player-fullscreened] #player-controls .metadata-and-progress {
+            left: 28px !important; right: 28px !important; width: auto !important; max-width: none !important; }
+          ytmusic-player-page[player-fullscreened] #player-controls .metadata-and-progress * { max-width: 100% !important; }
+          ytmusic-player-page[player-fullscreened] #player-controls .controls { zoom: 1.4; }
+          ytmusic-player-page[player-fullscreened] #main-panel #collapse-button {
+            position: fixed !important; top: 10px !important; right: 18px !important; left: auto !important; z-index: 20 !important;
+            display: block !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; zoom: 1.3; }
+          ytmusic-player-page[player-fullscreened] #player-controls :is(.fullscreen-button, .exit-fullscreen-button) { display: none !important; }
+        }
     """.trimIndent()
 
     /*
@@ -277,6 +304,12 @@ class MainActivity : Activity() {
               if (cmd === 'pause') { if (v) v.pause(); return; }
               if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
               var mp = document.getElementById('movie_player'), before = location.href;
+              if (location.hostname === 'music.youtube.com') {
+                /* The player's own queue: none of the page changes below, they would close the song. */
+                if (cmd === 'next') mp.nextVideo();
+                else if (cmd === 'prev') { if (v && v.currentTime > 5) v.currentTime = 0; else mp.previousVideo(); }
+                return;
+              }
               if (cmd === 'next') {
                 try { mp.nextVideo(); } catch(e){}
                 setTimeout(function(){
@@ -304,8 +337,6 @@ class MainActivity : Activity() {
     private lateinit var web: CarWebView
     private lateinit var navBar: LinearLayout
     private val navTabs = ArrayList<TextView>()
-    /** True while the YouTube pages on screen were reached through the "music" entry of the menu. */
-    private var musicChosen = false
     private var keyboardOpen = false
     private val handler = Handler(Looper.getMainLooper())
 
@@ -688,6 +719,7 @@ class MainActivity : Activity() {
         val asked = intent?.dataString ?: return home
         val allowed = asked.startsWith("https://m.youtube.com/") ||
             asked.startsWith("https://www.youtube.com/") ||
+            asked.startsWith(music) ||
             asked.startsWith("https://et-tube.pages.dev/") ||
             asked.startsWith("https://accounts.google.com/")
         return if (allowed) asked else home
@@ -945,7 +977,6 @@ class MainActivity : Activity() {
                 setPadding(0, dp(7), 0, dp(5))
                 setOnClickListener {
                     Journal.add("switch to ${android.net.Uri.parse(urls[i]).host} menu=$i")
-                    musicChosen = i == 4
                     if (fullView != null) leaveFullScreen()
                     web.loadUrl(urls[i])
                 }
@@ -988,18 +1019,13 @@ class MainActivity : Activity() {
 
     /* Lights the entry of the menu that matches the page on screen. */
     private fun markSwitch(url: String?) {
-        if (url != null) {
-            if (url.startsWith("https://et-tube.pages.dev/")) musicChosen = false
-            else if (url.startsWith(music)) musicChosen = true
-            else if (url.contains("/feed/")) musicChosen = false
-        }
         val on = when {
             url == null -> 1
             url.startsWith("https://et-tube.pages.dev/live") -> 3
             url.startsWith("https://et-tube.pages.dev/") -> 0
+            url.startsWith(music) -> 4
             url.contains("/feed/library") || url.contains("/feed/you") || url.contains("/feed/playlists") ||
                 url.contains("/feed/history") || url.contains("/playlist?list=") -> 2
-            musicChosen -> 4
             else -> 1
         }
         navTabs.forEachIndexed { i, v ->
