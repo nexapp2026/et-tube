@@ -111,7 +111,8 @@ class MainActivity : Activity() {
           object-fit: contain !important; }
         ytm-promoted-video-renderer, ytm-promoted-sparkles-web-renderer, ytm-promoted-sparkles-text-search-renderer,
         ytm-companion-slot, ytm-companion-ad-renderer, ad-slot-renderer, ytm-ad-slot-renderer,
-        .ytp-ad-overlay-container, .ytp-ad-message-container, #player-ads { display: none !important; }
+        .ytp-ad-overlay-container, .ytp-ad-message-container, #player-ads,
+        ytmusic-mealbar-promo-renderer, ytmusic-statement-banner-renderer, ytmusic-upsell-dialog-renderer { display: none !important; }
         /* YouTube Music on a wide screen: left alone, the cover is blown up over everything and the buttons
            hide. Here the whole cover is on the left and the buttons stay on the right. */
         @media (min-aspect-ratio: 3/2) {
