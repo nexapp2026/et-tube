@@ -19,3 +19,4 @@ The same rule covers the logo files in `site/logo/` — don't replace, resize or
 - **Site-only changes** (channels, logos, HTML, CSS): add `[no-test]` to the commit message. The emulator test is skipped, saving ~20 minutes per push.
 - **App code changes** (Kotlin, Manifest, Gradle): run the emulator test normally — no `[no-test]`.
 - Never push many small commits in a row; batch changes into one commit when possible.
+- **Site-only changes don't trigger the build workflow** (`site/**` is in paths-ignore). After pushing a site-only change, deploy manually with wrangler right away — don't tell Elie "it's up" before deploying.
