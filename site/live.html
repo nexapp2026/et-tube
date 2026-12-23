@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>E.T Tube - טלוויזיה</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 <style>
-  #grid { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  @media (max-width: 420px) { #grid { grid-template-columns: repeat(4, 1fr); } }
+  /* The channels: six in a row on a wide screen (the car), three on a phone held upright. */
+  #grid { margin-top: 14px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  @media (max-aspect-ratio: 1/1) { #grid { grid-template-columns: repeat(3, 1fr); } }
   #stage { display: none; position: fixed; inset: 0; background: #000; z-index: 5; }
   #bar { position: absolute; top: 0; left: 0; right: 0; height: 58px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
-         background: #0a0908; border-bottom: 1px solid var(--line); }
+         background: var(--ink); border-bottom: 1px solid var(--line); }
   #bar b { flex: 1; font-size: 19px; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #bar button { height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid var(--line); background: #16130f; color: #f5efe2;
+  #bar button { height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid var(--line); background: #17233b; color: var(--txt);
                 font: bold 15px Arial, sans-serif; display: inline-flex; align-items: center; gap: 7px; }
   #bar button svg { width: 18px; height: 18px; fill: currentColor; }
   #screen { position: absolute; top: 58px; left: 0; right: 0; bottom: 0; }
   #screen video, #screen iframe { width: 100%; height: 100%; border: 0; background: #000; object-fit: contain; }
-  #msg { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: #c9c2b2; font-size: 17px; padding: 0 20px; }
+  #msg { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: #c3cee0; font-size: 17px; padding: 0 20px; }
   #screen { overflow: hidden; }
   #catch { display: none; position: absolute; inset: 0; z-index: 2; }
   #bar { z-index: 3; }

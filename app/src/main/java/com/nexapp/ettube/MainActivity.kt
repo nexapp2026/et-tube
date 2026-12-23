@@ -1007,16 +1007,16 @@ class MainActivity : Activity() {
 
     /*
      * The menu: home, YouTube, live channels, music. Down the right side on a wide screen (the car),
-     * along the bottom on a phone held upright. Black with the gold of the logo.
+     * along the bottom on a phone held upright. Deep blue with warm gold, like the app's own pages ("midnight blue").
      */
     private fun buildSwitch() {
         val names = listOf("בית", "YouTube", "הספרייה", "טלוויזיה", "מוזיקה")
-        val icons = listOf(R.drawable.ic_home, R.drawable.ic_tube, R.drawable.ic_library, R.drawable.ic_live, R.drawable.ic_music)
+        val icons = listOf(R.drawable.ic_home, R.drawable.ic_tube, R.drawable.ic_library, R.drawable.ic_tv, R.drawable.ic_music)
         val urls = listOf(home, tube, library, live, music)
         navBar = LinearLayout(this).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
-            setBackgroundColor(0xFF0F0D0A.toInt())
+            setBackgroundColor(0xFF091120.toInt())
         }
         for (i in names.indices) {
             val t = TextView(this).apply {
@@ -1080,12 +1080,12 @@ class MainActivity : Activity() {
             else -> 1
         }
         navTabs.forEachIndexed { i, v ->
-            val colour = if (i == on) 0xFF0A0908.toInt() else 0xFFA39A88.toInt()
+            val colour = if (i == on) 0xFFF2B544.toInt() else 0xFF8EA0BF.toInt()
             v.setTextColor(colour)
             v.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(colour)
             v.background = if (i == on) GradientDrawable().apply {
                 cornerRadius = dp(14).toFloat()
-                setColor(0xFFE0A526.toInt())
+                setColor(0x29F2B544)
             } else null
         }
     }

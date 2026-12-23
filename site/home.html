@@ -5,55 +5,90 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>E.T Tube - בית</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 <style>
-  header.top img { width: 50px; height: 50px; border-radius: 14px; display: block; }
-  .hero { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
-  .big { position: relative; height: 46vh; min-height: 170px; max-height: 330px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
-         background-size: cover; background-position: center; color: #fff; text-decoration: none;
-         display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
-  .big::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.9) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,.05) 100%); }
-  .big > * { position: relative; z-index: 1; }
-  .big b { font-size: 24px; } .big span { font-size: 15px; color: #e6e1d6; margin-top: 4px; }
-  .big:active { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(224,165,38,.18); }
-  h2 { font-size: 17px; margin: 20px 2px 10px; }
-  #fav { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-  #fav a { height: 70px; border-radius: 14px; background: var(--plate); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; padding: 11px 16px; }
-  #fav a.d { background: #23202a; }
-  #fav a:active { box-shadow: 0 0 0 4px rgba(224,165,38,.3); }
+  /* Home, "midnight blue": television in a wide card, music and the library beside it, the owner's channels in a row.
+     The three pictures have a see-through background, so they float on the card. */
+  a { color: inherit; text-decoration: none; }
+  body { padding: 16px 20px; }
+  header.top { height: 44px; flex-wrap: nowrap; }
+  header.top > div:first-child { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  header.top p { margin: 0; white-space: nowrap; }
+  /* the time at the far end, the day beside it (laid out left to right, so the digits never jump around the Hebrew) */
+  .clock { font-size: 24px; font-weight: bold; direction: ltr; white-space: nowrap; display: flex; align-items: baseline; gap: 10px; }
+  .clock small { font-size: 14px; color: var(--mut); font-weight: normal; direction: rtl; }
+  .main { margin-top: 12px; display: flex; gap: 14px; height: calc(100vh - 176px); min-height: 190px; max-height: 420px; }
+  .g { position: relative; overflow: hidden; border-radius: 26px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; }
+  .g:active { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(242,181,68,.2); }
+  .g i { display: block; background: center / contain no-repeat; aspect-ratio: 1; flex: none; }
+  .g b { font-size: 22px; }
+  .g span { font-size: 13px; color: var(--mut); margin-top: 4px; }
+  .wide { flex: 1.7; padding: 22px; }
+  .wide i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); height: min(94%, 21vw); }
+  .wide > * { position: relative; }
+  .wide u { align-self: flex-start; text-decoration: none; font-size: 13px; font-weight: bold; color: var(--gold); border: 1px solid rgba(242,181,68,.5); padding: 5px 12px; border-radius: 14px; }
+  .wide b { font-size: 38px; margin-top: 12px; }
+  .wide span { font-size: 16px; }
+  .wide em { font-style: normal; margin-top: auto; align-self: flex-start; height: 50px; padding: 0 24px; border-radius: 25px; background: var(--gold); color: var(--ink); font-size: 17px; font-weight: bold; display: flex; align-items: center; }
+  .tall { flex: 1; align-items: center; justify-content: center; padding: 8px; }
+  .tall i { height: 58%; }
+  .favs { margin-top: 14px; display: flex; align-items: center; gap: 12px; }
+  .favs > span { font-size: 15px; font-weight: bold; color: var(--mut); white-space: nowrap; margin-inline-end: 6px; }
+  #fav { flex: 1; display: flex; gap: 12px; min-width: 0; }
+  #fav a { flex: 1; height: 62px; border-radius: 31px; background: #fff; display: flex; align-items: center; justify-content: center; padding: 12px 18px; min-width: 0; }
+  #fav a.d { background: var(--dark); border: 1px solid var(--line); }
+  #fav a:active { box-shadow: 0 0 0 4px rgba(242,181,68,.3); }
   #fav img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-  /* A phone held upright: three cards side by side, the titles only. */
+  #fav a:nth-child(n+8) { display: none; }
+  /* A phone held upright: television, music and the library side by side, three tall doors in a row that reach down
+     to the channels, so the page fills the screen exactly (Elie chose it, 23.12.2026); under them eight channels in two rows. */
   @media (max-aspect-ratio: 1/1) {
-    .hero { gap: 10px; }
-    .hero .big { height: 26vh; min-height: 150px; padding: 10px; }
-    .hero .big b { font-size: 17px; } .hero .big span { display: none; }
-    #fav { grid-template-columns: repeat(3, 1fr); }
+    body { padding: 16px; }
+    header.top p { display: none; }
+    .main { gap: 10px; height: auto; min-height: 0; max-height: none; }
+    .wide, .tall { flex: 1 1 0; min-width: 0; height: calc(100vh - 270px); height: calc(100dvh - 270px); min-height: 262px; max-height: 620px;
+                   padding: 8px 2px 14px; align-items: center; justify-content: center; border-radius: 22px; }
+    .wide i, .tall i { position: static; transform: none; height: 118px; max-width: 100%; }
+    .wide u, .wide em, .g span { display: none; }
+    .g b, .wide b { font-size: 17px; margin-top: 18px; white-space: nowrap; }
+    .favs { flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .favs > span { width: 100%; margin: 0; }
+    #fav { flex: 0 0 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    #fav a { height: 62px; padding: 12px 14px; }
+    #fav a:nth-child(8) { display: flex; }
   }
+  @media (max-aspect-ratio: 1/1) and (max-width: 380px) { .g b, .wide b { font-size: 15px; } }
 </style>
 </head>
 <body>
 <header class="top">
   <div><h1 id="hello">שלום</h1><p>מה נשים עכשיו?</p></div>
-  <img src="/logo.webp" alt="">
+  <div class="clock" id="clock"></div>
 </header>
-<div class="hero">
-  <a class="big" href="https://m.youtube.com/feed/library" style="background-image:url(/img/library.jpg)"><b>הספרייה שלי</b><span>הרשימות והסרטונים שבחשבון שלך</span></a>
-  <a class="big" href="/live" style="background-image:url(/img/live.jpg)"><b>טלוויזיה</b><span id="n"></span></a>
-  <a class="big" href="https://music.youtube.com/" style="background-image:url(/img/music.jpg)"><b>מוזיקה</b><span>שירים ורשימות השמעה</span></a>
+<div class="main">
+  <a class="g wide" href="/live"><i style="background-image:url(/img/tv.webp)"></i><u id="n"></u><b>טלוויזיה</b><span>עברית וצרפתית</span><em>לכל הערוצים</em></a>
+  <a class="g tall" href="https://music.youtube.com/"><i style="background-image:url(/img/music.webp)"></i><b>מוזיקה</b><span>שירים ורשימות השמעה</span></a>
+  <a class="g tall" href="https://m.youtube.com/feed/library"><i style="background-image:url(/img/library.webp)"></i><b>הספרייה שלי</b><span>הרשימות והסרטונים שלך</span></a>
 </div>
-
-<h2>הערוצים שלך</h2>
-<div id="fav"></div>
+<div class="favs"><span>הערוצים שלך</span><div id="fav"></div></div>
 <script src="/channels.js"></script>
 <script>
 (function () {
-  var h = new Date().getHours();
-  document.getElementById('hello').textContent = h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב';
-  document.getElementById('n').textContent = ALL.length + ' ערוצים, עברית וצרפתית';
-  // The six channels opened most often; until there are any, a starting set.
+  var DAYS = ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'];
+  var clock = document.getElementById('clock'), hello = document.getElementById('hello');
+  function tick() {
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    hello.textContent = h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב';
+    clock.textContent = '';
+    var t = document.createElement('span'); t.textContent = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; clock.appendChild(t);
+    var s = document.createElement('small'); s.textContent = DAYS[d.getDay()]; clock.appendChild(s);
+  }
+  tick(); setInterval(tick, 20000);
+  document.getElementById('n').textContent = ALL.length + ' ערוצים';
+  // The channels opened most often; until there are any, a starting set. Seven on a wide screen, eight on a phone.
   var uses = {};
   try { uses = JSON.parse(localStorage.getItem('uses') || '{}'); } catch (e) {}
-  var start = ['ערוץ 13', 'ערוץ 14', 'CNEWS', 'franceinfo', 'i24NEWS', 'TF1'];
+  var start = ['ערוץ 13', 'ערוץ 14', 'CNEWS', 'franceinfo', 'i24NEWS', 'TF1', 'M6', 'France 2'];
   var seen = {}, list = ALL.filter(function (c) { if (!LOGO[c.name] || seen[LOGO[c.name]]) return false; seen[LOGO[c.name]] = 1; return true; });
   list.sort(function (a, b) {
     var d = (uses[b.name] || 0) - (uses[a.name] || 0);
@@ -62,7 +97,7 @@
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
   var box = document.getElementById('fav');
-  list.slice(0, 6).forEach(function (c) {
+  list.slice(0, 8).forEach(function (c) {
     var a = document.createElement('a'); a.href = channelUrl(c); a.setAttribute('aria-label', c.name);
     if (DARK[c.name]) a.className = 'd';
     var im = document.createElement('img'); im.src = '/logo/' + LOGO[c.name]; im.alt = c.name; a.appendChild(im);
