@@ -17,9 +17,9 @@ if [ ! -f "$HOOK" ]; then
   exit 1
 fi
 HOOK_LINES=$(wc -l < "$HOOK")
-if [ "$HOOK_LINES" -lt 80 ]; then
+if [ "$HOOK_LINES" -lt 150 ]; then
   echo ""
-  echo "  ⛔ tools/check-channels.sh has been shortened ($HOOK_LINES lines, expected 80+)."
+  echo "  ⛔ tools/check-channels.sh has been shortened ($HOOK_LINES lines, expected 150+)."
   echo "  Someone may have removed channel protections. Restore the file."
   echo ""
   exit 1
@@ -169,6 +169,24 @@ if [ ${#BROKEN[@]} -gt 0 ]; then
   done
   echo ""
   echo "  אסור לשנות כתובות שידור בלי בקשה מפורשת של Elie."
+  echo ""
+  exit 1
+fi
+
+# --- 4. Check that CLAUDE.md still contains channel protection instructions ---
+CLAUDEMD="$ROOT/CLAUDE.md"
+if [ -f "$CLAUDEMD" ]; then
+  if ! grep -q "added by Elie" "$CLAUDEMD" || ! grep -q "do not change without" "$CLAUDEMD" || ! grep -q "protected file" "$CLAUDEMD"; then
+    echo ""
+    echo "  ⛔ CLAUDE.md — הוראות הגנת הערוצים נמחקו או שונו!"
+    echo "  CLAUDE.md חייב להכיל את ההוראות על הגנת הערוצים."
+    echo ""
+    exit 1
+  fi
+else
+  echo ""
+  echo "  ⛔ CLAUDE.md נמחק!"
+  echo "  הקובץ הזה מכיל את ההוראות לכל המודלים. אסור למחוק אותו."
   echo ""
   exit 1
 fi
