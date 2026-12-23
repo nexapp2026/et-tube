@@ -197,9 +197,9 @@ oncar() { adb shell dumpsys activity activities | grep -E "Display #|topResumedA
 OK=0
 for n in 1 2 3 4; do
   tap_img apps-dots || tap_img apps-split; sleep 6; shot "t1-launcher-$n"
-  tap_img ettube-icon 0.75; sleep 12
+  tap_img ettube-icon 0.6; sleep 12
   if oncar; then OK=1; break; fi
-  tap_img ettube-icon 0.75; sleep 12
+  tap_img ettube-icon 0.6; sleep 12
   if oncar; then OK=1; break; fi
   adb shell am force-stop com.nexapp.ettube
 done
@@ -231,7 +231,7 @@ if [ "$STAGE" = keys4 ]; then
   for r in 1 2; do
     say "leave by the car's Home key, come back by the icon ($r)"
     timeout 5 bash -c "echo 'keycode home' > /tmp/dhu-in"; sleep 12; shot "k3-left-$r"; where
-    tap_img ettube-icon 0.75 || { tap_img apps-dots || tap_img apps-split; sleep 5; shot "k3-apps-$r"; tap_img ettube-icon 0.75; }
+    tap_img ettube-icon 0.6 || { tap_img apps-dots || tap_img apps-split; sleep 5; shot "k3-apps-$r"; tap_img ettube-icon 0.6; }
     sleep 12; shot "k3-back-$r"; where
     oncar && echo "ROUND $r: back on the car screen" || echo "ROUND $r: NOT back on the car screen"
   done
@@ -328,7 +328,7 @@ for r in 1 2 3; do
   # The app fills the whole car screen, so Android Auto's bar is hidden: the car's own Home key leaves it.
   echo "keycode home" > /tmp/dhu-in; sleep 15; shot "s3-left-$r"; where; ticks "round $r, away"
   echo "round $r away: processes [$(ghp)] starts=$(starts) displays=$(ndisp)"
-  tap_img ettube-icon 0.75 || { tap_img apps-dots || tap_img apps-split; sleep 5; shot "s3-apps-$r"; tap_img ettube-icon 0.75; }
+  tap_img ettube-icon 0.6 || { tap_img apps-dots || tap_img apps-split; sleep 5; shot "s3-apps-$r"; tap_img ettube-icon 0.6; }
   sleep 12; shot "s3-back-$r"; where; ticks "round $r, back"
   echo "round $r back: processes [$(ghp)] starts=$(starts) displays=$(ndisp)"
 done
