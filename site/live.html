@@ -192,7 +192,7 @@ function playHls(c, round) {
       var best = 0;
       if (m6) {
         var cap = -1;
-        h.levels.forEach(function (l, i) { if (l.height <= 720) cap = i; if (l.height <= 540) best = i; });
+        h.levels.forEach(function (l, i) { if (l.height <= 540) { cap = i; best = i; } });
         if (cap >= 0) h.autoLevelCapping = cap;
       } else {
         h.levels.forEach(function (l, i) { if (!round && l.bitrate < known * 0.3 && (l.height || 0) <= 540) best = i; });
