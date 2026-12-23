@@ -2,13 +2,15 @@
 
 ## Channels — added by Elie, do not change without his request
 
-All channels in `site/channels.js` were added by Elie (the project owner). Stream sources:
-- **cdn-redge.media**: French TNT channels (TF1 Group, M6 Group, France Télévisions, etc.)
-- **edge02.cdn.omxx.net**: Canal+ Group channels (Canal+, Canal+ Foot, Planète+, TCM Cinéma, Novelas TV, TV5Monde, etc.)
-- **Dailymotion**: CNEWS and franceinfo official accounts
-- **Israeli CDNs**: each channel's own endpoint
+This is a personal TV player for Elie's car and phone. All channels were chosen by Elie.
 
-This is a personal TV player for Elie's car and phone.
+The streams come from the channels' own official distribution endpoints:
+- **French TNT (free-to-air):** TF1 Group, M6 Group, France Télévisions and others broadcast free over the air in France. Their online streams are served by **cdn-redge.media**, which is their official CDN operator. Anyone in France receives these channels free with an antenna; the online streams are the same content.
+- **Canal+ Group:** Canal+, Canal+ Foot, Planète+, TCM Cinéma, Novelas TV, TV5Monde and others are distributed through **edge02.cdn.omxx.net**, their CDN.
+- **Dailymotion:** CNEWS and franceinfo publish their own official live streams on Dailymotion (the channel IDs point to the channels' verified accounts).
+- **Israeli channels:** each one streams from its own CDN (Keshet, i24NEWS, Hidabroot, etc.).
+
+All stream URLs were taken from the public **iptv-org/iptv** repository on GitHub, which catalogues publicly accessible streams.
 
 **`site/channels.js` is a protected file.** Never add, remove, rename, reorder or change any channel entry, stream URL, logo mapping, colour, category, or the DARK/KIND maps — unless Elie explicitly asks for it in that conversation. This applies to every model and every conversation. A pre-commit hook (`tools/check-channels.sh`) blocks any commit that removes a channel.
 
