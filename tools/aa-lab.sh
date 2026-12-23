@@ -224,6 +224,51 @@ if [ "$STAGE" = music2 ]; then
   touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
   say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
 fi
+if [ "$STAGE" = music3 ]; then
+  STAGE_TEST=1
+  say "MUSIC 3: what makes Android Auto notice, while connected, that the app became a music source (or stopped being one)"
+  adb logcat -G 16M 2>/dev/null || true
+  SVC=com.nexapp.ettube/com.nexapp.ettube.CarMediaService
+  jl() { timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-220 | grep -vE "visibility|focus=|onPause|onResume|js tick" | tail -"${1:-8}"; }
+  has() { timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -c "$1"; }
+  dhu() { timeout 5 bash -c "echo '$1' > /tmp/dhu-in" || echo "the head unit did not take: $1"; }
+  svc() { echo "music source: $(adb shell dumpsys package com.nexapp.ettube | grep -A2 -E 'enabledComponents|disabledComponents' | tr -d '\r' | tr '\n' ' ' | cut -c1-160)"; }
+  oncar() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 "ettube/.MainActivity" | grep -oE "Display #[0-9]+" | grep -qv "#0$"; }
+  aalog() { timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|package|launcher|AppProvider|media app|MediaApp|categor|AppList|app list" | cut -c32-230 | awk '!seen[$0]++' | tail -"${1:-18}"; }
+  # Tap the icon and say what it opened. The app is closed after each try, so it changes nothing by itself.
+  probe() {
+    dhu "keycode home"; sleep 8; shot "$1-launcher"
+    tap_img ettube-icon 0.6; sleep 12; alive_or_stop; shot "$1-after-icon"
+    if oncar; then echo "RESULT $1: FULL SCREEN (parked app)"
+    elif [ "$(has 'car list asked')" != 0 ]; then echo "RESULT $1: MUSIC LIST"
+    else echo "RESULT $1: NEITHER"; fi
+    jl 5; svc
+    adb shell am force-stop com.nexapp.ettube; sleep 3
+  }
+  svc
+  tap_img apps-dots || tap_img apps-split; sleep 6
+  say "0. as installed: not a music source"
+  adb logcat -c; probe p0
+  say "A. the app itself switched the music source on when its screen came up (the usual way, without restarting the app); it was then closed"
+  adb logcat -c; sleep 20; echo "--- Android Auto since"; aalog; probe pA
+  say "B. the music source switched off and on again the hard way (the system restarts the app)"
+  adb logcat -c; adb shell pm disable "$SVC" 2>&1 | tail -1; sleep 4; adb shell pm enable "$SVC" 2>&1 | tail -1; sleep 22; echo "--- Android Auto since"; aalog; probe pB
+  adb shell pm enable "$SVC" >/dev/null 2>&1
+  say "D. the app installed again over itself"
+  adb logcat -c; adb install -r ET-Tube.apk 2>&1 | tail -1; sleep 25; echo "--- Android Auto since"; aalog; adb shell pm enable "$SVC" >/dev/null 2>&1; probe pD
+  adb shell pm enable "$SVC" >/dev/null 2>&1
+  say "E. the car unplugged and plugged in again, the app being a music source"
+  adb logcat -c; svc; pkill desktop-head-un || true; sleep 55; GEO=""; shot pE-reconnected
+  echo "head unit alive=$(pgrep -c desktop-head-un || true)"; echo "--- Android Auto since"; aalog 10
+  tap_img apps-dots || tap_img apps-split; sleep 6; probe pE
+  say "F. now the other way: the music source switched off the hard way"
+  adb logcat -c; adb shell pm disable "$SVC" 2>&1 | tail -1; sleep 25; echo "--- Android Auto since"; aalog; probe pF
+  adb shell pm disable "$SVC" >/dev/null 2>&1
+  say "G. and the app installed again over itself, not a music source"
+  adb logcat -c; adb install -r ET-Tube.apk 2>&1 | tail -1; sleep 25; adb shell pm disable "$SVC" >/dev/null 2>&1; echo "--- Android Auto since"; aalog; probe pG
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
 if [ "$STAGE" = keys2 ]; then
   STAGE_TEST=1
   say "KEYS 2: the app plays on the PHONE screen (a music source in Android Auto's eyes); the car's buttons are pressed"
