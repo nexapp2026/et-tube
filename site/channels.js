@@ -40,7 +40,12 @@ var CHANNELS = {
     ['Ushuaïa TV', 'Documentaires', '#e85d04', 'hls', EU + 'ushuaia/live.livx/playlist.m3u8'],
     ['T18', 'Divertissement', '#264653', 'hls', EU + 't18/live.livx/playlist.m3u8'],
     ['NOVO19', 'Généraliste', '#6c2dc7', 'hls', EU + 'novo_19/live.livx/playlist.m3u8'],
-    ['Canal+ Foot', 'Sport', '#8cc63f', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/foot/index.m3u8']
+    ['Canal+ Foot', 'Sport', '#8cc63f', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/foot/index.m3u8'],
+    ['13ème Rue', 'Séries', '#a1c93c', 'hls', 'http://92.5.166.217:3000/direct/1295685361'],
+    ['AB1', 'Divertissement', '#c0392b', 'hls', EU + 'ab1/live.livx/playlist.m3u8'],
+    ['Crime District', 'Séries', '#d4a017', 'hls', EU + 'crime_district/live.livx/playlist.m3u8'],
+    ['Warner TV', 'Séries', '#1e3a5f', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/warner_tv_next/index.m3u8'],
+    ['TV Breizh', 'Divertissement', '#00b4d8', 'hls', EU + 'tv_breizh/live.livx/playlist.m3u8']
   ]
 };
 // The channel's own logo, and the plate behind it ('d' = dark plate, for a white logo).
@@ -54,8 +59,9 @@ var LOGO = {
   'France 2': 'france2.png', 'France 3': 'france3.png', 'France 4': 'france4.png', 'France 5': 'france5.png',
   'Syfy': 'syfy.png', 'RTL9': 'rtl9.png', 'Téva': 'teva.png', 'Paris Première': 'parispremiere.png',
   'Ushuaïa TV': 'ushuaia.png', 'T18': 't18.png', 'NOVO19': 'novo19.png', 'Canal+ Foot': 'canalplusfoot.png',
+  '13ème Rue': '13emerue.png', 'AB1': 'ab1.png', 'Crime District': 'crimedistrict.png', 'Warner TV': 'warnertv.png', 'TV Breizh': 'tvbreizh.png',
 };
-var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1, 'T18': 1, 'Canal+ Foot': 1 };
+var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1, 'T18': 1, 'Canal+ Foot': 1, 'AB1': 1, 'Crime District': 1, 'Warner TV': 1, 'TV Breizh': 1 };
 // What each filter button shows.
 var KIND = { 'חדשות': 'news', 'Info': 'news' };
 var ALL = [];
