@@ -21,7 +21,7 @@ var CHANNELS = {
     ['TMC', 'Divertissement', '#009999', 'hls', EU + 'tmc_fr/live.livx/playlist.m3u8'],
     ['TFX', 'Divertissement', '#cc0066', 'hls', EU + 'tfx/live.livx/playlist.m3u8'],
     ['TF1 Séries Films', 'Séries', '#2d1b69', 'hls', EU + 'tf1_series_films/live.livx/playlist.m3u8'],
-    ['M6', 'Généraliste', '#f47920', 'hls', EU + 'm6_fr/live.livx/playlist.m3u8'],
+    ['M6', 'Généraliste', '#f47920', 'hls', 'http://99.27.51.147:8080/M6/index.m3u8'],
     ['W9', 'Divertissement', '#d4005c', 'hls', EU + 'w9_fr/live.livx/playlist.m3u8'],
     ['6ter', 'Famille', '#7ab648', 'hls', EU + '6ter_fr/live.livx/playlist.m3u8'],
     ['France 2', 'Généraliste', '#f1572d', 'hls', EU + 'france_2/live.livx/playlist.m3u8'],
