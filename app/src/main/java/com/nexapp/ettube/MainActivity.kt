@@ -27,6 +27,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -82,28 +83,42 @@ class MainActivity : Activity() {
      * Only on a video's own page (class ettube-watch, set by the page script): elsewhere the site keeps
      * an empty player, and a height on it was a black box over the library that blocked all touches.
      * 48px is the height of the site's top bar. Checked on the live site at 1200x480.
+     *
+     * The page rules must never reach full screen (class ettube-full, set by the page script while
+     * anything is in full screen). They did: the player's inner boxes stayed 48px short and cut the
+     * bottom of the picture, seen on a phone turned on its side in full screen (23.12.2026). In full
+     * screen the inner boxes are as high as the screen.
      */
     private val wideScreenCss = """
         @media (min-aspect-ratio: 3/2) {
-          html.ettube-watch:not(:fullscreen) #player-container-id,
-          html.ettube-watch:not(:fullscreen) #player-container-id #player,
-          html.ettube-watch:not(:fullscreen) #player-container-id #movie_player {
+          html.ettube-watch:not(.ettube-full) #player-container-id:not(:fullscreen),
+          html.ettube-watch:not(.ettube-full) #player-container-id:not(:fullscreen) #player,
+          html.ettube-watch:not(.ettube-full) #player-container-id:not(:fullscreen) #movie_player {
             height: calc(100vh - 48px) !important; padding-bottom: 0 !important; }
-          html.ettube-watch #player-container-id video.html5-main-video {
+          html.ettube-watch:not(.ettube-full) #player-container-id:not(:fullscreen) video.html5-main-video {
             height: calc(100vh - 48px) !important; object-fit: contain !important; top: 0 !important; }
         }
+        html.ettube-full #player-container-id #player,
+        html.ettube-full #player-container-id #movie_player,
+        #player-container-id:fullscreen #player,
+        #player-container-id:fullscreen #movie_player {
+          height: 100vh !important; max-height: none !important; padding-bottom: 0 !important; }
         html:root:root:root:fullscreen video.html5-main-video.html5-main-video,
         html:root:root:root :fullscreen video.html5-main-video.html5-main-video,
         html:root:root:root:fullscreen #player-container-id video.html5-main-video,
         html:root:root:root :fullscreen #movie_player video.html5-main-video,
         html:root:root:root #player-container-id:fullscreen video.html5-main-video,
-        html:root:root:root #movie_player:fullscreen video.html5-main-video {
+        html:root:root:root #movie_player:fullscreen video.html5-main-video,
+        html.ettube-full:root:root:root #player-container-id video.html5-main-video,
+        html.ettube-full:root:root:root #movie_player video.html5-main-video {
           position: fixed !important; left: 0 !important; top: 0 !important; transform: none !important;
           width: 100vw !important; height: 100vh !important; object-fit: fill !important; }
         html.ettube-natural:root:root:root:root:fullscreen #player-container-id video.html5-main-video,
         html.ettube-natural:root:root:root:root :fullscreen #movie_player video.html5-main-video,
         html.ettube-natural:root:root:root:root #player-container-id:fullscreen video.html5-main-video,
-        html.ettube-natural:root:root:root:root #movie_player:fullscreen video.html5-main-video {
+        html.ettube-natural:root:root:root:root #movie_player:fullscreen video.html5-main-video,
+        html.ettube-full.ettube-natural:root:root:root:root #player-container-id video.html5-main-video,
+        html.ettube-full.ettube-natural:root:root:root:root #movie_player video.html5-main-video {
           object-fit: contain !important; }
         ytm-promoted-video-renderer, ytm-promoted-sparkles-web-renderer, ytm-promoted-sparkles-text-search-renderer,
         ytm-companion-slot, ytm-companion-ad-renderer, ad-slot-renderer, ytm-ad-slot-renderer,
@@ -160,6 +175,8 @@ class MainActivity : Activity() {
               var d = document.documentElement; if (!d) return;
               var on = location.pathname.indexOf('/watch') === 0 || /\/live$/.test(location.pathname);
               if (d.classList.contains('ettube-watch') !== on) d.classList.toggle('ettube-watch', on);
+              var full = !!(document.fullscreenElement || document.webkitFullscreenElement);
+              if (d.classList.contains('ettube-full') !== full) d.classList.toggle('ettube-full', full);
               var v = document.querySelector('video.html5-main-video');
               var r = v && v.videoHeight && window.innerHeight ?
                 (window.innerWidth / window.innerHeight) / (v.videoWidth / v.videoHeight) : 1;
@@ -168,6 +185,8 @@ class MainActivity : Activity() {
             };
             mark(); setInterval(mark, 150);
             window.addEventListener('popstate', mark, true);
+            document.addEventListener('fullscreenchange', mark, true);
+            document.addEventListener('webkitfullscreenchange', mark, true);
           }
           var realState = function(){ try { return real.get.call(document); } catch(e){ return '?'; } };
           try {
@@ -630,6 +649,15 @@ class MainActivity : Activity() {
             Journal.add("screen ${it.widthPixels}x${it.heightPixels} px dpi=${it.densityDpi} version=${versionName()}")
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // The window may reach under the camera hole. The pages are kept clear of it by the padding
+        // below; only a full-screen picture goes there.
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
 
         root = FrameLayout(this)
         root.setBackgroundColor(Color.BLACK)
@@ -653,13 +681,14 @@ class MainActivity : Activity() {
                         WindowInsets.Type.displayCutout() or
                         WindowInsets.Type.ime()
                 )
-                v.setPadding(i.left, i.top, i.right, i.bottom)
+                // A full-screen picture on the phone covers everything: no room is kept for the bars.
+                if (coversPhone()) v.setPadding(0, 0, 0, 0) else v.setPadding(i.left, i.top, i.right, i.bottom)
                 // While typing (a search), the switch stays out of the way of the text.
                 keyboardOpen = insets.isVisible(WindowInsets.Type.ime())
                 showSwitch()
             } else {
                 @Suppress("DEPRECATION")
-                v.setPadding(
+                if (coversPhone()) v.setPadding(0, 0, 0, 0) else v.setPadding(
                     insets.systemWindowInsetLeft,
                     insets.systemWindowInsetTop,
                     insets.systemWindowInsetRight,
@@ -784,6 +813,7 @@ class MainActivity : Activity() {
                 )
                 web.visibility = View.GONE
                 showSwitch()
+                coverPhone()
             }
 
             override fun onHideCustomView() {
@@ -951,6 +981,48 @@ class MainActivity : Activity() {
         }
         fullCallback = null
         showSwitch()
+        coverPhone()
+    }
+
+    /* A picture in full screen on the phone itself. The car screen has no bars of its own to hide. */
+    private fun coversPhone() = fullView != null && displayId() == Display.DEFAULT_DISPLAY
+
+    private var barsHidden = false
+
+    /*
+     * Full screen on the phone covers the whole phone: the clock bar and the buttons bar go away and
+     * the picture reaches every edge, like in any video app. A swipe from an edge shows the bars for
+     * a moment. Before this (Elie, 23.12.2026) full screen kept the clock on top, a black strip
+     * beside the camera and a band at the bottom. Called whenever full screen starts or ends, and
+     * when the window comes back or changes shape.
+     */
+    private fun coverPhone() {
+        val cover = coversPhone()
+        if (cover == barsHidden && !cover) return
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                window.insetsController?.let {
+                    if (cover) {
+                        it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        it.hide(WindowInsets.Type.systemBars())
+                    } else {
+                        it.show(WindowInsets.Type.systemBars())
+                    }
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = if (cover) {
+                    View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                        View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                } else View.SYSTEM_UI_FLAG_VISIBLE
+            }
+            if (cover != barsHidden) Journal.add("phone bars ${if (cover) "hidden" else "back"}")
+            barsHidden = cover
+        } catch (e: Exception) {
+            Journal.add("phone bars failed ${e.javaClass.simpleName}")
+        }
+        root.requestApplyInsets()
     }
 
     /*
@@ -1270,6 +1342,7 @@ class MainActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         Journal.add("focus=$hasFocus")
+        if (hasFocus) coverPhone()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -1279,6 +1352,7 @@ class MainActivity : Activity() {
                 "orientation=${newConfig.orientation} ${state()}"
         )
         layoutNav()
+        coverPhone()
     }
 
     override fun onDestroy() {

@@ -176,6 +176,9 @@ shot l2-list
 UI tap '^Français$'; sleep 2
 UI tap 'CNEWS'
 sleep 25; shot l3-channel
+echo "full screen on the phone itself: the clock bar and the buttons bar must be hidden (see l3-channel.png)" | tee -a "$R/steps.txt"
+adb logcat -d -s ETTube:I 2>/dev/null | grep -E "full screen|phone bars" | tail -4 | tr -d '\r' | tee -a "$R/steps.txt"
+adb shell dumpsys window 2>/dev/null | grep -oE "type=(statusBars|navigationBars)[^}]*visible=(true|false)" | sed -E 's/ frame=[^ ]*//' | sort -u | head -6 | tr -d '\r' | tee -a "$R/steps.txt"
 adb shell dumpsys media_session | grep -E "ETTube|state=PlaybackState|active=" | head -8 | tee -a "$R/steps.txt"
 adb shell input keyevent 87; sleep 20; shot l4-next
 adb shell input keyevent 88; sleep 15; shot l5-previous
