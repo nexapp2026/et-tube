@@ -1010,7 +1010,7 @@ class MainActivity : Activity() {
      * along the bottom on a phone held upright. Black with the gold of the logo.
      */
     private fun buildSwitch() {
-        val names = listOf("בית", "YouTube", "הספרייה", "שידור חי", "מוזיקה")
+        val names = listOf("בית", "YouTube", "הספרייה", "טלוויזיה", "מוזיקה")
         val icons = listOf(R.drawable.ic_home, R.drawable.ic_tube, R.drawable.ic_library, R.drawable.ic_live, R.drawable.ic_music)
         val urls = listOf(home, tube, library, live, music)
         navBar = LinearLayout(this).apply {

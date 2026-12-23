@@ -169,7 +169,7 @@ adb shell am start -n $PKG/.MainActivity | tee -a "$R/steps.txt"
 sleep 20
 UI dump l1-home
 shot l1-home
-UI tapclass '^שידור חי$' TextView
+UI tapclass '^טלוויזיה$' TextView
 sleep 12
 UI dump l2-list
 shot l2-list
