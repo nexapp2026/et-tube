@@ -293,6 +293,79 @@ class MainActivity : Activity() {
               lastId = id; if (id) quickStart(id); else turn++;
             }, 30);
           }
+          /* YouTube Music: a Premium offer opens as a window with a see-through layer over the whole page.
+             With the offer hidden by the style alone, that layer stayed and swallowed every touch: the
+             page looked normal and nothing answered (Elie's phone, 23.12.2026; tools/music-test/offer.js
+             shows it). So the offer is answered "no thanks" with its own button, then its window is
+             closed, and a layer left over nothing is taken away. Only the names of the site's parts go
+             to the journal. */
+          if (location.hostname === 'music.youtube.com') {
+            var seen = function(e){
+              if (!e) return false;
+              var r = e.getBoundingClientRect(), s = getComputedStyle(e);
+              return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 8 && r.height > 8;
+            };
+            var isOpen = function(d){
+              if (d.opened === true || d.opened === false) return d.opened;
+              return d.getAttribute('aria-hidden') !== 'true' && getComputedStyle(d).display !== 'none';
+            };
+            var tag = function(e){ return e && e.tagName ? e.tagName.toLowerCase() : 'nothing'; };
+            var offers = 'ytmusic-upsell-dialog-renderer, ytmusic-mealbar-promo-renderer';
+            var kinds = 'tp-yt-paper-dialog, tp-yt-iron-dropdown, ytmusic-dialog';
+            var notes = new WeakMap(), bare = 0, cleared = false, touchSaid = 0;
+            var tidy = function(){
+              try {
+                [].slice.call(document.querySelectorAll('ytmusic-popup-container tp-yt-paper-dialog')).forEach(function(d){
+                  var note = notes.get(d); if (!note) { note = { rounds: 0, tries: 0 }; notes.set(d, note); }
+                  var offer = d.querySelector(offers);
+                  if (!isOpen(d) || (!offer && seen(d) && seen(d.firstElementChild))) { note.rounds = 0; note.tries = 0; return; }
+                  note.rounds++;
+                  /* A window of another kind that is still opening is left alone for a second. */
+                  if ((!offer && note.rounds < 3) || note.tries >= 3) return;
+                  var what = tag(offer || d.firstElementChild || d), from = offer || d;
+                  var no = from.querySelector('#dismiss-button button') || from.querySelector('#dismiss-button a') ||
+                    from.querySelector('#dismiss-button yt-button-renderer') || from.querySelector('#dismiss-button') ||
+                    from.querySelector('.dismiss-button');
+                  if (note.tries++ === 0 && no) { no.click(); say('js offer ' + what + ': no thanks'); return; }
+                  if (typeof d.close === 'function') { d.close(); say('js offer ' + what + ': window closed'); }
+                });
+                var layer = document.querySelector('tp-yt-iron-overlay-backdrop');
+                var layerOn = !!layer && (layer.opened === true || layer.classList.contains('opened')) &&
+                  getComputedStyle(layer).display !== 'none';
+                var open = [].slice.call(document.querySelectorAll(kinds)).filter(isOpen);
+                if (layerOn && !open.some(seen)) {
+                  if (++bare < 3) return;
+                  open.forEach(function(d){ try { if (typeof d.close === 'function') d.close(); } catch(e){} });
+                  layer.style.setProperty('pointer-events', 'none', 'important');
+                  layer.style.setProperty('opacity', '0', 'important');
+                  if (!cleared) say('js cover over nothing taken away, behind it: ' + (open.map(function(d){
+                    return tag(d) + '>' + tag(d.firstElementChild); }).join(', ') || 'nothing'));
+                  cleared = true;
+                } else {
+                  if (cleared && layer) { layer.style.removeProperty('pointer-events'); layer.style.removeProperty('opacity'); }
+                  bare = 0; cleared = false;
+                }
+              } catch(e){}
+            };
+            setInterval(tidy, 400);
+            document.addEventListener('iron-overlay-opened', function(){ setTimeout(tidy, 0); }, true);
+            document.addEventListener('yt-popup-opened', function(){ setTimeout(tidy, 0); }, true);
+            /* A finger on the layer with no window to see: said once in a while, with what is behind. */
+            document.addEventListener('touchstart', function(e){
+              try {
+                if (tag(e.target) !== 'tp-yt-iron-overlay-backdrop') return;
+                var open = [].slice.call(document.querySelectorAll(kinds)).filter(isOpen);
+                if (open.some(seen)) return;
+                var now = Date.now();
+                if (now - touchSaid > 5000) {
+                  touchSaid = now;
+                  say('js touch on a cover with no window, behind it: ' + (open.map(function(d){
+                    return tag(d) + '>' + tag(d.firstElementChild); }).join(', ') || 'nothing'));
+                }
+                tidy();
+              } catch(x){}
+            }, true);
+          }
           /* Media buttons (steering wheel, headset): next and previous song or channel, play, pause. */
           window.__etMedia = function(cmd){
             try {
