@@ -122,7 +122,7 @@ URL_CHECKS=(
   "TMC:tmc_fr/live"
   "TFX:tfx/live"
   "TF1 Séries Films:tf1_series_films"
-  "M6:m6_fr/live"
+  "M6:unit/m6/"
   "W9:w9_fr/live"
   "6ter:6ter_fr/live"
   "France 2:france_2/live"
