@@ -46,7 +46,7 @@ adb shell dumpsys package $GH | grep -E "versionName|codePath" | head -4
 say "our app"
 adb install -r ET-Tube.apk 2>&1 | tail -1
 
-if [ "$STAGE" = music2 ]; then
+if [ "$STAGE" = music2 ] || [ "$STAGE" = music4 ]; then
   say "before the car is connected, the test says: the car moves. So the app is already a music source when Android Auto starts"
   adb shell am start -n com.nexapp.ettube/.MainActivity --es ettube_drive on --es ettube_music "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
   sleep 10; answer 2; sleep 2
@@ -266,6 +266,15 @@ if [ "$STAGE" = music3 ]; then
   adb shell pm disable "$SVC" >/dev/null 2>&1
   say "G. and the app installed again over itself, not a music source"
   adb logcat -c; adb install -r ET-Tube.apk 2>&1 | tail -1; sleep 25; adb shell pm disable "$SVC" >/dev/null 2>&1; echo "--- Android Auto since"; aalog; probe pG
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
+if [ "$STAGE" = music4 ]; then
+  STAGE_TEST=1
+  say "MUSIC 4: the app is a music source and a parked app at once. Android Auto's own words about which of the two it keeps, in full"
+  timeout 30 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -E "AvailableAppFinder|AppProvider|ProjectionApp|MediaPackageInfo|VALIDATOR.*ettube|ettube" | cut -c32-1800 | awk '!seen[$0]++' | head -60
+  say "the whole list of apps Android Auto found"
+  timeout 30 adb logcat -d 2>/dev/null | grep -E "GH\.[A-Za-z]*App[A-Za-z]*[ ]*:" | cut -c32-900 | awk '!seen[$0]++' | head -40
   touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
   say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
 fi
