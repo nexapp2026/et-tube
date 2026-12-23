@@ -91,6 +91,8 @@ fi
 export UI_DIR="$R"
 UI() { python3 tools/ui.py "$@" | tee -a "$R/steps.txt"; }
 
+# What the car's own music card and the phone's notification are given: the channel's name, a picture.
+card() { echo "music card, $1:" | tee -a "$R/steps.txt"; timeout 20 adb shell dumpsys media_session 2>/dev/null | grep -A16 "ETTube" | grep -E "metadata:|state=PlaybackState" | head -3 | tr -d '\r' | tee -a "$R/steps.txt"; }
 log "7a. another app takes the car screen (the navigation): the sound must go on"
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2
 adb shell am force-stop $PKG
@@ -99,6 +101,7 @@ adb logcat -c
 adb shell am start --display "$CAR" -n $PKG/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" | tee -a "$R/steps.txt"
 sleep 35
 acts 7a-before
+card "channel playing"
 adb shell am start --display "$CAR" -n com.android.settings/.Settings 2>&1 | tail -2 | tee -a "$R/steps.txt"
 sleep 4
 adb shell am start --display "$CAR" -a android.intent.action.MAIN -c android.intent.category.SECONDARY_HOME 2>&1 | tail -2 | tee -a "$R/steps.txt"
@@ -110,6 +113,7 @@ adb shell input keyevent 127; sleep 8
 adb shell input keyevent 126; sleep 12
 echo "next channel with the media button, in the background" | tee -a "$R/steps.txt"
 adb shell input keyevent 87; sleep 25
+card "after the next channel"
 echo "back to the app on the car screen" | tee -a "$R/steps.txt"
 adb shell am start --display "$CAR" -n $PKG/.MainActivity | tee -a "$R/steps.txt"
 sleep 12; shot 7a-back; acts 7a-back

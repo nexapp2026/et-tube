@@ -100,6 +100,7 @@ function stop() {
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
   if (node) { try { node.pause && node.pause(); } catch (e) {} node.remove(); node = null; }
   msg.textContent = ''; current = -1;
+  try { if (window.ETJ && ETJ.meta) ETJ.meta(JSON.stringify({ t: '' })); } catch (x) {}
   document.body.classList.remove('playing');
 }
 
@@ -114,6 +115,8 @@ function play(c) {
   current = ZAP.indexOf(c);
   document.body.classList.add('playing');
   title.textContent = c.name;
+  // The channel's name and logo, for the car's own music card and the phone's notification.
+  try { if (window.ETJ && ETJ.meta) ETJ.meta(JSON.stringify({ t: c.name, a: 'שידור חי', p: LOGO[c.name] ? location.origin + '/logo/' + LOGO[c.name] : '', d: 0, playing: true })); } catch (x) {}
   showBar();
   if (c.kind === 'dm') {
     node = document.createElement('iframe');

@@ -16,7 +16,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.media.session.MediaSession
-import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -110,6 +109,10 @@ class MainActivity : Activity() {
         ytm-companion-slot, ytm-companion-ad-renderer, ad-slot-renderer, ytm-ad-slot-renderer,
         .ytp-ad-overlay-container, .ytp-ad-message-container, #player-ads,
         ytmusic-mealbar-promo-renderer, ytmusic-statement-banner-renderer, ytmusic-upsell-dialog-renderer { display: none !important; }
+        /* "Open the app" buttons (the white one beside the search, the row in the side menu): they lead
+           out of here, to the apps with adverts. Elie asked to take them away, 23.12.2026. */
+        ytmusic-nav-bar a.app-install-link, ytmusic-guide-entry-renderer[ettube-out],
+        .mobile-topbar-header-content > ytm-button-renderer:not(.mobile-topbar-header-voice-search-button) { display: none !important; }
         /* YouTube Music on a wide screen: left alone, the cover is blown up over everything and the buttons
            hide. Here the whole cover is on the left and the buttons stay on the right. */
         @media (min-aspect-ratio: 3/2) {
@@ -347,6 +350,17 @@ class MainActivity : Activity() {
                 }
               } catch(e){}
             };
+            /* The row "open the app" of the side menu has no mark of its own: it is known by where it leads. */
+            var outRows = function(){
+              try {
+                [].slice.call(document.querySelectorAll('ytmusic-guide-entry-renderer:not([ettube-out])')).forEach(function(e){
+                  var d = e.data || (e.polymerController && e.polymerController.data) || (e.inst && e.inst.data);
+                  var u = d && d.navigationEndpoint && d.navigationEndpoint.urlEndpoint && d.navigationEndpoint.urlEndpoint.url;
+                  if (u && String(u).indexOf('app.music.youtube.com') >= 0) e.setAttribute('ettube-out', '');
+                });
+              } catch(e){}
+            };
+            setInterval(outRows, 700);
             setInterval(tidy, 400);
             document.addEventListener('iron-overlay-opened', function(){ setTimeout(tidy, 0); }, true);
             document.addEventListener('yt-popup-opened', function(){ setTimeout(tidy, 0); }, true);
@@ -397,6 +411,40 @@ class MainActivity : Activity() {
               }
             } catch(e){}
           };
+          /* What is playing, for the car's own music card and the phone's notification: name, artist,
+             picture, length. YouTube and YouTube Music tell the browser themselves; the same is handed
+             to the app. It goes to the phone's media session only, never to the journal. */
+          if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+            var lastMeta = '', metaSent = 0;
+            setInterval(function(){
+              try {
+                if (!window.ETJ || !ETJ.meta) return;
+                var v = document.querySelector('video.html5-main-video') || document.querySelector('video'); if (!v) return;
+                /* The small silent previews of the lists are not what is playing. */
+                if (v.muted || v.volume === 0) return;
+                if (document.querySelector('.ad-showing, .ad-interrupting')) return;
+                var m = navigator.mediaSession && navigator.mediaSession.metadata, t = '', a = '', art = '';
+                if (m) {
+                  t = m.title || ''; a = m.artist || '';
+                  if (m.artwork && m.artwork.length) art = m.artwork[m.artwork.length - 1].src || '';
+                }
+                if (!t) {
+                  var mp = document.getElementById('movie_player'), d = mp && mp.getVideoData && mp.getVideoData();
+                  if (d && d.title) {
+                    t = d.title; a = a || d.author || '';
+                    if (!art && d.video_id) art = 'https://i.ytimg.com/vi/' + d.video_id + '/hqdefault.jpg';
+                  }
+                }
+                if (!t) return;
+                var o = { t: t, a: a, p: art, d: isFinite(v.duration) ? Math.round(v.duration * 1000) : 0,
+                          playing: !v.paused && !v.ended };
+                var key = JSON.stringify(o);
+                if (key === lastMeta && Date.now() - metaSent < 10000) return;
+                lastMeta = key; metaSent = Date.now(); o.pos = Math.round(v.currentTime * 1000);
+                ETJ.meta(JSON.stringify(o));
+              } catch(e){}
+            }, 1000);
+          }
           setInterval(function(){
             var v = document.querySelector('video'); if (!v) return;
             say('js tick t=' + Math.round(v.currentTime) + ' paused=' + v.paused + ' real=' + realState());
@@ -550,6 +598,12 @@ class MainActivity : Activity() {
             else if (text.startsWith("js video pause") || text.startsWith("js video ended")) handler.post { setPlayback(false) }
             Journal.add(if (text.length > 120) text.substring(0, 120) else text)
         }
+
+        /** What is playing (name, artist, picture), for the car's music card. Never to the journal. */
+        @JavascriptInterface
+        fun meta(json: String) {
+            if (json.length < 4000) MediaHub.meta(json)
+        }
     }
 
     private fun displayId(): Int {
@@ -685,6 +739,8 @@ class MainActivity : Activity() {
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 markSwitch(url)
+                // Another page: the name of what played on the one before is no longer true.
+                MediaHub.clear()
                 // Older WebViews cannot run a script before the page: this is the next best moment.
                 if (!scriptAtStart) web.evaluateJavascript(pageScript, null)
             }
@@ -944,24 +1000,7 @@ class MainActivity : Activity() {
         } else if (soundOnly) {
             handler.postDelayed(idleStop, 10 * 60 * 1000L)
         }
-        try {
-            session?.setPlaybackState(
-                PlaybackState.Builder()
-                    .setActions(
-                        PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
-                            PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
-                            PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
-                            PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND
-                    )
-                    .setState(
-                        if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
-                        PlaybackState.PLAYBACK_POSITION_UNKNOWN,
-                        1f
-                    )
-                    .build()
-            )
-        } catch (e: Exception) {
-        }
+        MediaHub.state(playing)
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()

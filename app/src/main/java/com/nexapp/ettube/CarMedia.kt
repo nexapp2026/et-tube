@@ -2,24 +2,151 @@ package com.nexapp.ettube
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadata
 import android.media.browse.MediaBrowser
 import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.service.media.MediaBrowserService
 import android.view.KeyEvent
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
 
 /**
  * The one media session of the app. The buttons of the steering wheel, of a headset and of the
- * notification all arrive here, and are handed to the screen that is playing.
+ * notification all arrive here, and are handed to the screen that is playing. What is told here
+ * (the song's name, the artist, the picture, playing or paused) is what the car's own music card
+ * and the phone's notification show.
  */
 object MediaHub {
 
     @Volatile
     private var session: MediaSession? = null
+
+    private val main = Handler(Looper.getMainLooper())
+
+    @Volatile
+    private var lastPlaying = false
+
+    private const val ACTIONS = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+        PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
+        PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+        PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND
+
+    /** Playing or paused, and where in the song when that is known. */
+    fun state(playing: Boolean, positionMs: Long = PlaybackState.PLAYBACK_POSITION_UNKNOWN) {
+        lastPlaying = playing
+        try {
+            session?.setPlaybackState(
+                PlaybackState.Builder()
+                    .setActions(ACTIONS)
+                    .setState(
+                        if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                        positionMs,
+                        if (playing) 1f else 0f
+                    )
+                    .build()
+            )
+        } catch (e: Exception) {
+        }
+    }
+
+    private var shown = ""
+    private var title = ""
+    private var artist = ""
+    private var durationMs = 0L
+    private var artUrl = ""
+    private var art: Bitmap? = null
+
+    /**
+     * What the page says it is playing, as the page sends it: name, artist, picture, length.
+     * Without it the car's music card showed the app's name on a grey square and nothing else
+     * (Elie's photo, 23.12.2026). The words themselves never go to the journal.
+     */
+    fun meta(json: String) {
+        try {
+            val o = JSONObject(json)
+            main.post {
+                val length = o.optLong("d")
+                show(o.optString("t").take(200), o.optString("a").take(200), o.optString("p"), length)
+                if (length > 0 && o.has("pos") && o.optBoolean("playing") == lastPlaying) {
+                    state(lastPlaying, o.optLong("pos"))
+                }
+            }
+        } catch (e: Exception) {
+        }
+    }
+
+    /** Nothing in particular is playing any more: the card goes back to the app's name. */
+    fun clear() {
+        main.post { show("", "", "", 0) }
+    }
+
+    private fun show(newTitle: String, newArtist: String, picture: String, newDuration: Long) {
+        val key = "$newTitle|$newArtist|$picture|$newDuration"
+        if (key == shown) return
+        shown = key
+        if (newTitle != title) Journal.add(if (newTitle.isEmpty()) "card: no title" else "card: a new title")
+        title = newTitle
+        artist = newArtist
+        durationMs = newDuration
+        if (picture != artUrl) {
+            art = null
+            artUrl = picture
+            if (picture.startsWith("https://")) fetchArt(picture)
+        }
+        put()
+    }
+
+    private fun put() {
+        try {
+            val b = MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title.ifEmpty { "E.T Tube" })
+            if (artist.isNotEmpty()) b.putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+            if (durationMs > 0) b.putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
+            art?.let { b.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) }
+            session?.setMetadata(b.build())
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun fetchArt(url: String) {
+        thread {
+            try {
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                val full = conn.inputStream.use { BitmapFactory.decodeStream(it) }
+                conn.disconnect()
+                if (full == null) {
+                    Journal.add("card: picture not readable")
+                } else {
+                    // Small enough to be handed to the car without trouble.
+                    val side = maxOf(full.width, full.height)
+                    val small = if (side > 400)
+                        Bitmap.createScaledBitmap(full, full.width * 400 / side, full.height * 400 / side, true)
+                    else full
+                    main.post {
+                        if (artUrl == url) {
+                            art = small
+                            put()
+                            Journal.add("card: picture in ${small.width}x${small.height}")
+                        }
+                    }
+                }
+            } catch (e: Throwable) {
+                Journal.add("card: no picture ${e.javaClass.simpleName}")
+            }
+        }
+    }
 
     /** The screen that is playing takes the commands: play, pause, next, prev. */
     @Volatile
