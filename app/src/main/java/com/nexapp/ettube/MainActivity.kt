@@ -15,9 +15,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
@@ -374,25 +371,6 @@ class MainActivity : Activity() {
     private var soundOnly = false
     private var userPaused = false
 
-    private lateinit var audioManager: AudioManager
-    private var audioFocusRequest: AudioFocusRequest? = null
-    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        when (change) {
-            AudioManager.AUDIOFOCUS_LOSS -> {
-                Journal.add("audio focus lost permanently")
-                media("pause")
-            }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                Journal.add("audio focus lost temporarily")
-                media("pause")
-            }
-            AudioManager.AUDIOFOCUS_GAIN -> {
-                Journal.add("audio focus gained back")
-                if (!userPaused) media("play")
-            }
-        }
-    }
-
     private val keepSound = Runnable {
         if (soundOnly && !userPaused) web.evaluateJavascript(
             "document.querySelectorAll('video').forEach(function(v){try{if(v.paused&&!v.ended)v.play()}catch(e){}})",
@@ -448,7 +426,6 @@ class MainActivity : Activity() {
         // At once, not when the page answers: nothing may start the sound again behind this.
         userPaused = true
         setPlayback(false)
-        abandonAudioFocus()
         handler.removeCallbacks(keepSound)
         handler.removeCallbacks(checkSound)
         handler.removeCallbacks(idleStop)
@@ -539,7 +516,6 @@ class MainActivity : Activity() {
         )
         buildSwitch()
         setContentView(root)
-        audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         buildSession()
 
         // Android 15 draws apps under the system bars. Keep the page clear of them and of the keyboard.
@@ -898,35 +874,11 @@ class MainActivity : Activity() {
         web.evaluateJavascript("window.__etMedia&&window.__etMedia('$cmd')", null)
     }
 
-    private fun requestAudioFocus() {
-        val attrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-            .build()
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(attrs)
-            .setOnAudioFocusChangeListener(focusListener, handler)
-            .setWillPauseWhenDucked(false)
-            .build()
-        audioFocusRequest = req
-        val result = audioManager.requestAudioFocus(req)
-        Journal.add("audio focus requested: ${if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) "granted" else "denied"}")
-    }
-
-    private fun abandonAudioFocus() {
-        audioFocusRequest?.let {
-            audioManager.abandonAudioFocusRequest(it)
-            audioFocusRequest = null
-            Journal.add("audio focus abandoned")
-        }
-    }
-
     private fun setPlayback(playing: Boolean) {
         this.playing = playing
         handler.removeCallbacks(idleStop)
         if (playing) {
             userPaused = false
-            requestAudioFocus()
             // The first sound also starts the service that lets it go on in the background.
             PlaybackService.token = session?.sessionToken
             PlaybackService.start(this)
@@ -1246,7 +1198,6 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
         }
         PlaybackService.stop(this)
-        abandonAudioFocus()
         try {
             session?.release()
         } catch (e: Exception) {
