@@ -242,6 +242,52 @@ if [ "$STAGE" = keys4 ]; then
   touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
   say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
 fi
+if [ "$STAGE" = music1 ]; then
+  say "MUSIC 1: the car moves, the app is closed. The icon must open the car's own music screen, and music must play without any screen of the app"
+  jl() { timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-220 | grep -vE "visibility|focus=|onPause|onResume" | tail -"${1:-12}"; }
+  has() { timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -c "$1"; }
+  dhu() { timeout 5 bash -c "echo '$1' > /tmp/dhu-in" || echo "the head unit did not take: $1"; }
+  svc() { echo "music source: $(adb shell dumpsys package com.nexapp.ettube | grep -A3 -E 'enabledComponents|disabledComponents' | tr -d '\r' | tr '\n' ' ' | cut -c1-200)"; }
+  say "the test says: the car moves (in place of the phone's movement sensing); the last music is the test page"
+  adb shell am start -n com.nexapp.ettube/.MainActivity --es ettube_drive on --es ettube_music "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
+  sleep 6; jl 6; svc
+  dhu "parking_brake false"; dhu "gear 100"; dhu "speed 14"; dhu "restrict all"
+  sleep 12; alive_or_stop; shot m1-driving; where; jl 8; svc
+  say "the app is closed completely: the cold start in the middle of a drive"
+  adb shell am force-stop com.nexapp.ettube; sleep 4; adb logcat -c
+  dhu "keycode home"; sleep 8; shot m2-driving-launcher
+  tap_img ettube-icon 0.6; sleep 12; alive_or_stop; shot m3-after-icon; where; jl 12
+  echo "LIST ASKED: $(has 'car list asked')"
+  say "a tap where the first row of the list should be"
+  car_tap 690 330; sleep 16; shot m4-after-row-tap; jl 14
+  if [ "$(has 'drive player: play')" = 0 ]; then
+    say "no row was hit: the car's play button instead"
+    dhu "keycode media_play"; sleep 18; shot m4b-after-play-key; jl 14
+  fi
+  sleep 15; shot m5-playing; jl 10
+  echo "PLAYER STARTED: $(has 'drive player: play')  HIDDEN SCREEN: $(has 'hidden screen')  VIDEO PLAY: $(has 'drive js video play')  TICKS: $(has 'drive js tick')"
+  for k in media_pause media_play media_next; do dhu "keycode $k"; sleep 8; echo "after $k: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|drive js video' | tail -2 | cut -c32-110 | tr '\n' '|')]"; done
+  shot m6-after-keys
+  timeout 20 adb shell dumpsys media_session 2>/dev/null | grep -E "ETTube|state=PlaybackState|metadata:" | cut -c1-200 | head -6
+  timeout 20 adb shell dumpsys display 2>/dev/null | grep -E "ETTubeMusic" | cut -c1-160 | head -3
+  say "back to the launcher while it plays: what does the icon open now"
+  dhu "keycode home"; sleep 8; shot m7-launcher-playing
+  tap_img ettube-icon 0.6; sleep 10; shot m8-icon-while-playing
+  say "the car stands again: the test says so, and the icon must open the full screen"
+  dhu "speed 0"; dhu "gear 101"; dhu "parking_brake true"; dhu "restrict none"; sleep 8
+  adb shell am start -n com.nexapp.ettube/.MainActivity --es ettube_drive off 2>&1 | tail -1
+  sleep 8; svc; jl 8
+  adb shell input keyevent KEYCODE_HOME; sleep 3
+  dhu "keycode home"; sleep 8; shot m9-parked-launcher
+  tap_img ettube-icon 0.6; sleep 14; shot m10-parked-after-icon; where; jl 12
+  oncar && echo "PARKED AGAIN: the full screen is on the car display" || echo "PARKED AGAIN: NOT on the car display"
+  say "what Android Auto wrote"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|MediaBrowser|media app|browse" | cut -c32-230 | awk '!seen[$0]++' | tail -40
+  say "did the app fall"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime: " | grep -A12 -i "ettube" | cut -c32-230 | head -30
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
 if [ "$STAGE" = drive1 ]; then
   say "DRIVE 1: the app plays on the car screen, then the car starts moving. What does Android Auto do with it, with the icon, with the sound"
   adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1

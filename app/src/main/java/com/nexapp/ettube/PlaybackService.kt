@@ -37,6 +37,8 @@ class PlaybackService : Service() {
         }
 
         fun stop(context: Context) {
+            // Music asked from the car's list plays without a screen: the screen closing must not end it.
+            if (DrivePlayer.active) return
             if (!running) return
             running = false
             try {

@@ -19,6 +19,11 @@
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- "Is the phone connected to a car screen?": the question is put to Android Auto itself. -->
+    <queries>
+        <provider android:authorities="androidx.car.app.connection" />
+    </queries>
+
     <!--
       appCategory="game" + CAR_LAUNCHER is what puts the app on the Android Auto screen while the car
       is parked: games are the only parked category Android Auto shows from a phone today. Android
@@ -63,9 +68,10 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
-        <!-- A music source in Android Auto's eyes, so the steering wheel buttons come to the app. Off by
-             default and switched on only while the app is on the car screen: when it was always on,
-             Android Auto opened its music view instead of the app's own screen. -->
+        <!-- A music source in Android Auto's eyes: the steering wheel buttons come to the app, and its
+             icon opens the car's own music screen. Off by default, and switched on by the app itself
+             (CarMode) while its screen is on the car display or while the car moves: when it was always
+             on, the icon opened the music screen instead of the app's own screen also while parked. -->
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
@@ -77,6 +83,11 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- Sets the icon's job again a while after the "full screen" row of the car's list. -->
+        <receiver
+            android:name=".ModeReceiver"
+            android:exported="false" />
 
         <!-- Android's answer while installing an update of the app. -->
         <receiver

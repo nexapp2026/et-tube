@@ -67,9 +67,7 @@ class MainActivity : Activity() {
     private val live = "https://et-tube.pages.dev/live.html"
 
     /** Advertising servers: nothing is ever loaded from them. */
-    private val adHosts = listOf(
-        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com"
-    )
+    private val adHosts = PageCode.adHosts
 
     /*
      * A car screen is far wider than a video. Left alone, the site draws the player taller than the
@@ -146,190 +144,7 @@ class MainActivity : Activity() {
      * off the page can be reported hidden while the car screen still shows it, so the page is always
      * told it is visible. The real state and what the video does go to the journal.
      */
-    private val pageScript = """
-        (function(){
-          if (window.__ettube) return; window.__ettube = true;
-          var say = function(s){ try { ETJ.ev(String(s)); } catch(e){} };
-          var real = null;
-          try { real = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState'); } catch(e){}
-          if (/(^|\.)youtube\.com$/.test(location.hostname)) {
-            var mark = function(){
-              var d = document.documentElement; if (!d) return;
-              var on = location.pathname.indexOf('/watch') === 0 || /\/live$/.test(location.pathname);
-              if (d.classList.contains('ettube-watch') !== on) d.classList.toggle('ettube-watch', on);
-              var v = document.querySelector('video.html5-main-video');
-              var r = v && v.videoHeight && window.innerHeight ?
-                (window.innerWidth / window.innerHeight) / (v.videoWidth / v.videoHeight) : 1;
-              var natural = r > 1.5 || r < 0.67;
-              if (d.classList.contains('ettube-natural') !== natural) d.classList.toggle('ettube-natural', natural);
-            };
-            mark(); setInterval(mark, 150);
-            window.addEventListener('popstate', mark, true);
-          }
-          var realState = function(){ try { return real.get.call(document); } catch(e){ return '?'; } };
-          try {
-            Object.defineProperty(document, 'hidden', { get: function(){ return false; }, configurable: true });
-            Object.defineProperty(document, 'visibilityState', { get: function(){ return 'visible'; }, configurable: true });
-            Object.defineProperty(document, 'webkitHidden', { get: function(){ return false; }, configurable: true });
-            Object.defineProperty(document, 'webkitVisibilityState', { get: function(){ return 'visible'; }, configurable: true });
-          } catch(e){ say('js visibility override failed'); }
-          var swallow = function(e){ say('js visibility ' + realState()); e.stopImmediatePropagation(); };
-          document.addEventListener('visibilitychange', swallow, true);
-          document.addEventListener('webkitvisibilitychange', swallow, true);
-          ['play','pause','ended','stalled','error'].forEach(function(n){
-            document.addEventListener(n, function(e){
-              var v = e.target; if (!v || v.tagName !== 'VIDEO') return;
-              say('js video ' + n + ' t=' + Math.round(v.currentTime) + ' real=' + realState() +
-                  ((v.muted || v.volume === 0) ? ' silent' : ''));
-            }, true);
-          });
-          /* A video that gets its sound turned on (or off) while playing counts as started (or not). */
-          document.addEventListener('volumechange', function(e){
-            var v = e.target; if (!v || v.tagName !== 'VIDEO' || v.paused) return;
-            say('js video play t=' + Math.round(v.currentTime) + ' real=' + realState() +
-                ((v.muted || v.volume === 0) ? ' silent' : ''));
-          }, true);
-          if (/(^|\.)youtube\.com$/.test(location.hostname)) {
-            /* No advertising on YouTube: the list of ads is taken out of what the site receives,
-               and an ad that still starts is jumped to its end at once. */
-            var keys = ['adPlacements','playerAds','adSlots','adBreakHeartbeatParams'];
-            var prune = function(o){
-              try {
-                if (o && typeof o === 'object') {
-                  keys.forEach(function(k){ if (k in o) delete o[k]; });
-                  if (o.playerResponse && typeof o.playerResponse === 'object')
-                    keys.forEach(function(k){ if (k in o.playerResponse) delete o.playerResponse[k]; });
-                }
-              } catch(e){}
-              return o;
-            };
-            try { var jp = JSON.parse; JSON.parse = function(){ return prune(jp.apply(this, arguments)); }; } catch(e){}
-            try { var rj = Response.prototype.json;
-                  Response.prototype.json = function(){ return rj.apply(this, arguments).then(prune); }; } catch(e){}
-            try { var first;
-                  Object.defineProperty(window, 'ytInitialPlayerResponse', {
-                    get: function(){ return first; }, set: function(v){ first = prune(v); }, configurable: true }); } catch(e){}
-            var lastAd = 0;
-            setInterval(function(){
-              try {
-                var p = document.querySelector('.ad-showing, .ad-interrupting'); if (!p) return;
-                var b = document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern');
-                if (b) b.click();
-                var v = p.querySelector('video') || document.querySelector('video');
-                if (v && isFinite(v.duration) && v.duration > 0 && v.currentTime < v.duration - 0.3) {
-                  v.muted = true; v.currentTime = v.duration;
-                }
-                if (Date.now() - lastAd > 5000) { lastAd = Date.now(); say('js ad skipped'); }
-              } catch(e){}
-            }, 300);
-          }
-          /* A video opened from a list starts at once, as on the ordinary site.
-             For such a video YouTube's answer comes with an advert, and its servers hold the video back
-             for the length of that advert even when it is not shown (5 to 25 seconds of turning wheel,
-             measured 17.12.2026). The video's own page, the one a direct visit gets, has no such wait:
-             it is asked for at the same moment, and the player is given that answer. If anything here
-             fails the site simply goes on as before. Checked with tools/start-test. */
-          if (location.hostname === 'm.youtube.com') {
-            var watchId = function(){
-              if (location.pathname !== '/watch') return null;
-              return (location.search.match(/[?&]v=([^&]+)/) || [])[1] || null;
-            };
-            var answerIn = function(x){
-              var i = x.indexOf('"streamingData"'); if (i < 0) return null;
-              var at = x.lastIndexOf('ytInitialPlayerResponse', i); if (at < 0) return null;
-              var s = x.indexOf('{', at); if (s < 0 || s > i) return null;
-              for (var p = s, deep = 0, quoted = false; p < x.length; p++) {
-                var c = x.charCodeAt(p);
-                if (quoted) { if (c === 92) p++; else if (c === 34) quoted = false; }
-                else if (c === 34) quoted = true;
-                else if (c === 123) deep++;
-                else if (c === 125 && --deep === 0) return JSON.parse(x.slice(s, p + 1));
-              }
-              return null;
-            };
-            var turn = 0;
-            var quickStart = function(id){
-              var mine = ++turn, t0 = Date.now(), answer = null, asked = 0, askedAt = 0, took = 0, given = 0, loads = 0, from = -1, startedAt = 0;
-              var ask = function(){
-                asked++; askedAt = Date.now(); answer = null;
-                fetch(location.href, { credentials: 'same-origin' }).then(function(r){ return r.text(); })
-                  .then(function(x){
-                    if (mine !== turn) return;
-                    took = Date.now() - askedAt;
-                    var a = answerIn(x);
-                    if (a && a.videoDetails && a.videoDetails.videoId === id) answer = a;
-                  }).catch(function(){});
-              };
-              ask();
-              var h = setInterval(function(){
-                try {
-                  var now = Date.now();
-                  if (mine !== turn || now - t0 > 60000) { clearInterval(h); return; }
-                  var mp = document.getElementById('movie_player'), v = document.querySelector('video.html5-main-video');
-                  if (!mp || !v || !mp.getVideoData || !mp.loadVideoByPlayerVars) return;
-                  if ((mp.getVideoData() || {}).video_id !== id) return;
-                  if (v.readyState >= 2) {
-                    /* Right after the tap this can still be the small preview of the list. */
-                    if (now - t0 < 700 || now - given < 150) return;
-                    if (from < 0) { from = v.currentTime; startedAt = now; }
-                    /* Done only when the picture has really moved on (or the owner paused it). */
-                    if (v.paused || Math.abs(v.currentTime - from) > 0.4) {
-                      clearInterval(h);
-                      say('js start ' + (startedAt - t0) + ' ms, page ' + took + ' ms, given ' + loads);
-                      return;
-                    }
-                    if (now - startedAt < 3000) return;
-                  }
-                  if (answer) {
-                    var a = answer; answer = null; given = now; loads++; from = -1;
-                    mp.loadVideoByPlayerVars({ videoId: id, video_id: id, raw_player_response: a });
-                  } else if (given && asked < 4 && askedAt < given && now - given > Math.max(1200, took * 2)) ask();
-                } catch(e){ clearInterval(h); say('js start failed ' + e); }
-              }, 30);
-            };
-            var lastId = watchId();
-            setInterval(function(){
-              var id = watchId(); if (id === lastId) return;
-              lastId = id; if (id) quickStart(id); else turn++;
-            }, 30);
-          }
-          /* Media buttons (steering wheel, headset): next and previous song or channel, play, pause. */
-          window.__etMedia = function(cmd){
-            try {
-              if (typeof window.etLive === 'function') { window.etLive(cmd); return; }
-              var v = document.querySelector('video');
-              if (cmd === 'play') { if (v) v.play(); return; }
-              if (cmd === 'pause') { if (v) v.pause(); return; }
-              if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
-              var mp = document.getElementById('movie_player'), before = location.href;
-              if (location.hostname === 'music.youtube.com') {
-                /* The player's own queue: none of the page changes below, they would close the song. */
-                if (cmd === 'next') mp.nextVideo();
-                else if (cmd === 'prev') { if (v && v.currentTime > 5) v.currentTime = 0; else mp.previousVideo(); }
-                return;
-              }
-              if (cmd === 'next') {
-                try { mp.nextVideo(); } catch(e){}
-                setTimeout(function(){
-                  if (location.href !== before) return;
-                  var cur = (location.search.match(/[?&]v=([^&]+)/) || [])[1];
-                  var a = [].slice.call(document.querySelectorAll('a[href*="/watch?v="]'))
-                    .filter(function(x){ return !cur || x.href.indexOf(cur) < 0; })[0];
-                  if (a) a.click();
-                }, 1500);
-              } else if (cmd === 'prev') {
-                if (v && v.currentTime > 5) { v.currentTime = 0; return; }
-                try { mp.previousVideo(); } catch(e){}
-                setTimeout(function(){ if (location.href === before) history.back(); }, 1500);
-              }
-            } catch(e){}
-          };
-          setInterval(function(){
-            var v = document.querySelector('video'); if (!v) return;
-            say('js tick t=' + Math.round(v.currentTime) + ' paused=' + v.paused + ' real=' + realState());
-          }, 10000);
-        })();
-    """.trimIndent()
+    private val pageScript = PageCode.script
 
     private lateinit var root: FrameLayout
     private lateinit var web: CarWebView
@@ -465,6 +280,12 @@ class MainActivity : Activity() {
             getSharedPreferences("app", MODE_PRIVATE).getString("last_watch", "") ?: ""
         } catch (e: Exception) {
             ""
+        }
+
+        /** The song that is playing, for the car's own music card. */
+        @JavascriptInterface
+        fun meta(json: String) {
+            MediaHub.meta(this@MainActivity, json)
         }
 
         @JavascriptInterface
@@ -605,6 +426,8 @@ class MainActivity : Activity() {
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                 markSwitch(url)
+                CarMusic.remember(this@MainActivity, url)
+                if (!url.startsWith(music)) MediaHub.clear(this@MainActivity)
                 if (url.startsWith("https://m.youtube.com/watch")) {
                     getSharedPreferences("app", MODE_PRIVATE).edit().putString("last_watch", url).apply()
                 }
@@ -683,12 +506,26 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
         }
 
+        labSwitch(intent)
         if (savedInstanceState == null) {
             web.loadUrl(startUrl(intent))
         } else {
             web.restoreState(savedInstanceState)
         }
         handler.postDelayed(flushJournal, 4000)
+    }
+
+    /*
+     * For the automatic tests only: says "the car moves" or "the car stands" in place of the phone's
+     * movement sensing, and names the app's own test page as the last music.
+     */
+    private fun labSwitch(intent: Intent?) {
+        val drive = intent?.getStringExtra("ettube_drive") ?: return
+        intent.getStringExtra("ettube_music")?.let {
+            if (it.startsWith("https://et-tube.pages.dev/")) CarMusic.remember(this, it, true)
+        }
+        CarMode.setDriving(this, drive == "on", "test")
+        intent.removeExtra("ettube_drive")
     }
 
     /** The home page, unless a test asked for one of the app's own pages or a YouTube page. */
@@ -832,7 +669,7 @@ class MainActivity : Activity() {
 
     private fun buildSession() {
         session = MediaHub.get(this)
-        MediaHub.onCommand = { cmd -> media(cmd) }
+        if (!DrivePlayer.active) MediaHub.take(this) { cmd -> media(cmd) }
         setPlayback(false)
     }
 
@@ -842,16 +679,9 @@ class MainActivity : Activity() {
      * instead of this screen (seen in the lab, 23.12.2026).
      */
     private fun carMusicSource(on: Boolean) {
-        try {
-            val service = android.content.ComponentName(this, CarMediaService::class.java)
-            val want = if (on) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            if (packageManager.getComponentEnabledSetting(service) == want) return
-            packageManager.setComponentEnabledSetting(service, want, android.content.pm.PackageManager.DONT_KILL_APP)
-            Journal.add("car music source ${if (on) "on" else "off"}")
-        } catch (e: Exception) {
-            Journal.add("car music source failed ${e.javaClass.simpleName}")
-        }
+        CarMode.onCarScreen = on
+        // Android Auto only shows this screen while the car stands: being on it proves it stands.
+        if (on) CarMode.setDriving(this, false, "the screen is on the car display") else CarMode.apply(this)
     }
 
     private fun media(cmd: String) {
@@ -864,6 +694,9 @@ class MainActivity : Activity() {
         this.playing = playing
         handler.removeCallbacks(idleStop)
         if (playing) {
+            // Music was playing without a screen (asked from the car's list): the screen takes over.
+            if (DrivePlayer.active) DrivePlayer.stop("the screen plays")
+            if (MediaHub.owner !== this) MediaHub.take(this) { cmd -> media(cmd) }
             userPaused = false
             // The first sound also starts the service that lets it go on in the background.
             PlaybackService.token = session?.sessionToken
@@ -871,24 +704,7 @@ class MainActivity : Activity() {
         } else if (soundOnly) {
             handler.postDelayed(idleStop, 10 * 60 * 1000L)
         }
-        try {
-            session?.setPlaybackState(
-                PlaybackState.Builder()
-                    .setActions(
-                        PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
-                            PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
-                            PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
-                            PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_REWIND
-                    )
-                    .setState(
-                        if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
-                        PlaybackState.PLAYBACK_POSITION_UNKNOWN,
-                        1f
-                    )
-                    .build()
-            )
-        } catch (e: Exception) {
-        }
+        MediaHub.state(this, playing)
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
@@ -1019,6 +835,7 @@ class MainActivity : Activity() {
         wakeUps = 0
         setIntent(intent)
         Journal.add("onNewIntent ${state()}")
+        labSwitch(intent)
         // Opened again with a page address (the automatic tests do this): show that page.
         if (intent.dataString != null) web.loadUrl(startUrl(intent))
     }
@@ -1046,6 +863,7 @@ class MainActivity : Activity() {
         }
         soundOnly = false
         wasOnCar = onCarSession
+        if (!DrivePlayer.active && MediaHub.owner !== this) MediaHub.take(this) { cmd -> media(cmd) }
         carMusicSource(onCarSession)
         if (onCarSession) carDisplay = displayId()
         // The page is never told that its window got hidden, so its sound can go on in the background.
@@ -1189,7 +1007,7 @@ class MainActivity : Activity() {
         // The session belongs to the whole app (the car holds on to it): it is only told nothing plays.
         soundOnly = false
         setPlayback(false)
-        MediaHub.onCommand = null
+        MediaHub.drop(this)
         carMusicSource(false)
         DimActivity.current?.finish()
         Journal.flush(this)
