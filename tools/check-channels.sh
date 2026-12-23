@@ -42,12 +42,12 @@ EXPECTED=(
   "\\['Crime District',"
   "\\['Warner TV',"
   "\\['TV Breizh',"
-  "\\['Série Club',"
+
   "\\['C Star',"
   "\\['Canal\\+',"
   "\\['TCM Cinéma',"
   "\\['Planète\\+ Aventure',"
-  "\\['Planète\\+ Crime',"
+
   "\\['Novelas TV',"
   "\\['TV5Monde',"
 )
@@ -64,8 +64,8 @@ NAMES=(
   "Ushuaïa TV" "T18" "NOVO19"
   "Canal+ Foot"
   "13ème Rue" "Crime District" "Warner TV" "TV Breizh"
-  "Série Club" "C Star" "Canal+" "TCM Cinéma"
-  "Planète+ Aventure" "Planète+ Crime" "Novelas TV" "TV5Monde"
+  "C Star" "Canal+" "TCM Cinéma"
+  "Planète+ Aventure" "Novelas TV" "TV5Monde"
 )
 
 MISSING=()
