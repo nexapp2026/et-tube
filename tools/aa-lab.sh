@@ -219,6 +219,26 @@ adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
 say "Android's one-time note about full screen: press Got it, as the driver would"
 tap_img got-it 0.75; sleep 3; shot t2b-after-got-it
 STAGE_TEST=1
+if [ "$STAGE" = keys3 ]; then
+  YM=com.google.android.apps.youtube.music
+  say "KEYS 3: where do the car's buttons go: with another music app there, with it closed, with it switched off"
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
+  sleep 25; alive_or_stop; shot k1-playing; where
+  kt() { echo "$1: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)] [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c50-110)]"; }
+  sess() { timeout 20 adb shell dumpsys media_session 2>/dev/null | grep -E "Media button session|package=|state=PlaybackState" | cut -c1-100 | tr '\n' ' '; echo; }
+  press() { for k in media_next media_previous media_pause media_play; do timeout 5 bash -c "echo 'keycode $k' > /tmp/dhu-in" || echo "the head unit did not take $k"; sleep 9; alive_or_stop; kt "$1, after $k"; done; }
+  say "A. the other music app is installed and was never opened"; sess; press A
+  say "B. the other music app is closed (force stop)"; adb shell am force-stop $YM; sleep 3; sess; press B
+  say "C. the other music app is switched off"; adb shell pm disable-user --user 0 $YM 2>&1 | tail -1; sleep 6; sess; press C
+  shot k2-end; where; sess
+  say "what our app wrote"
+  timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "tick|visibility" | tail -40
+  say "what Android Auto wrote about the keys"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "KEYCODE_MEDIA|media key|MediaKey|keyevent|youtube.music|ettube|media app|primary" | cut -c32-230 | awk '!seen[$0]++' | tail -40
+  grep -v "ALSA lib" "$L/dhu-out.txt" | grep -v "no frame" | tail -8
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
 if [ "$STAGE" = keys ]; then
   say "KEYS: a live channel plays on the car screen; then the car's own next, previous, pause and play buttons"
   adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" 2>&1 | tail -1
