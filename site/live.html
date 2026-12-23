@@ -181,15 +181,22 @@ function playHls(c, round) {
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR && repairs++ < 2) { h.recoverMediaError(); return; }
       setTimeout(reopen, Math.min(1500 * (round + 1), 8000));
     });
-    var begun = false, pieces = 0, need = 2;
+    var m6 = c.name === 'M6';
+    var begun = false, pieces = 0, need = m6 ? 4 : 2;
     h.on(Hls.Events.FRAG_BUFFERED, function (e, d) {
       if (h.bandwidthEstimate) speed(h.bandwidthEstimate);
       var l = h.levels[d.frag.level];
-      if (!begun && (++pieces >= need || (!l || h.bandwidthEstimate > l.bitrate * 4))) { begun = true; v.play().catch(function () {}); }
+      if (!begun && (++pieces >= need || (!m6 && (!l || h.bandwidthEstimate > l.bitrate * 4)))) { begun = true; v.play().catch(function () {}); }
     });
     h.on(Hls.Events.MANIFEST_PARSED, function () {
       var best = 0;
-      h.levels.forEach(function (l, i) { if (!round && l.bitrate < known * 0.3 && (l.height || 0) <= 540) best = i; });
+      if (m6) {
+        h.levels.forEach(function (l, i) { if (l.height <= 720) best = i; });
+        h.autoLevelCapping = best;
+        h.currentLevel = best;
+      } else {
+        h.levels.forEach(function (l, i) { if (!round && l.bitrate < known * 0.3 && (l.height || 0) <= 540) best = i; });
+      }
       h.startLevel = best; h.startLoad(-1);
     });
     h.on(Hls.Events.FRAG_LOADING, function (e, d) { piece = d.frag; });
