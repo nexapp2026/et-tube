@@ -173,7 +173,7 @@ if [ "$STAGE" = keys2 ]; then
   STAGE_TEST=1
   say "KEYS 2: the app plays on the PHONE screen (a music source in Android Auto's eyes); the car's buttons are pressed"
   adb logcat -c
-  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test.html" 2>&1 | tail -1
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
   sleep 25; alive_or_stop; shot q1-car; where
   kt() { echo "$1: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)] [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c50-110)]"; }
   sess() { timeout 20 adb shell dumpsys media_session 2>/dev/null | grep -E "Media button session|package=|state=PlaybackState" | cut -c1-110 | tr '\n' ' '; echo; }
