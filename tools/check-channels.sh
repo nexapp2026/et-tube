@@ -69,6 +69,8 @@ EXPECTED=(
   "\\['Planète\\+ Aventure',"
   "\\['Novelas TV',"
   "\\['TV5Monde',"
+  "\\['Polar\\+',"
+  "\\['Canal\\+ Sport',"
 )
 
 NAMES=(
@@ -85,6 +87,7 @@ NAMES=(
   "13ème Rue" "Crime District" "Warner TV" "TV Breizh"
   "C Star" "Canal+" "TCM Cinéma"
   "Planète+ Aventure" "Novelas TV" "TV5Monde"
+  "Polar+" "Canal+ Sport"
 )
 
 MISSING=()
@@ -150,6 +153,8 @@ URL_CHECKS=(
   "Planète+ Aventure:planete_a_e"
   "Novelas TV:novelas_tv"
   "TV5Monde:tv5_monde"
+  "Polar+:polar_hd"
+  "Canal+ Sport:canal_sport"
 )
 
 BROKEN=()

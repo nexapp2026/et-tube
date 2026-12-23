@@ -56,7 +56,9 @@ var CHANNELS = {
     ['Planète+ Aventure', 'Documentaires', '#3d8b37', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/planete_a_e_hd/index.m3u8'],
 
     ['Novelas TV', 'Séries', '#e60012', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/novelas_tv_hd/index.m3u8'],
-    ['TV5Monde', 'Généraliste', '#0040a0', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/tv5_monde/index.m3u8']
+    ['TV5Monde', 'Généraliste', '#0040a0', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/tv5_monde/index.m3u8'],
+    ['Polar+', 'Séries', '#1a2744', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/polar_hd/index.m3u8'],
+    ['Canal+ Sport', 'Sport', '#00a651', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/canal_sport/index.m3u8']
   ]
 };
 // The channel's own logo, and the plate behind it ('d' = dark plate, for a white logo).
@@ -73,6 +75,7 @@ var LOGO = {
   '13ème Rue': '13emerue.png', 'Crime District': 'crimedistrict.png', 'Warner TV': 'warnertv.png', 'TV Breizh': 'tvbreizh.png',
   'C Star': 'cstar.png', 'Canal+': 'canalplus.png', 'TCM Cinéma': 'tcmcinema.png',
   'Planète+ Aventure': 'planeteav.png', 'Novelas TV': 'novelastv.png', 'TV5Monde': 'tv5monde.png',
+  'Polar+': 'polarplus.png', 'Canal+ Sport': 'canalsport.png',
 };
 var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1, 'T18': 1, 'Canal+ Foot': 1, 'Crime District': 1, 'Warner TV': 1, 'TV Breizh': 1, 'TCM Cinéma': 1 };
 // What each filter button shows.
