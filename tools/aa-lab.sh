@@ -219,6 +219,29 @@ adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
 say "Android's one-time note about full screen: press Got it, as the driver would"
 tap_img got-it 0.75; sleep 3; shot t2b-after-got-it
 STAGE_TEST=1
+if [ "$STAGE" = keys4 ]; then
+  say "KEYS 4: music source only while on the car screen. The app plays; the car's buttons; then leave and come back by the icon"
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
+  sleep 25; alive_or_stop; shot k1-playing; where
+  kt() { echo "$1: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)] [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c50-110)]"; }
+  press() { for k in media_next media_previous media_pause media_play; do timeout 5 bash -c "echo 'keycode $k' > /tmp/dhu-in" || echo "the head unit did not take $k"; sleep 9; alive_or_stop; kt "$1, after $k"; done; }
+  timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E "car music|car media" | cut -c20-120 | tail -4
+  press "on the car screen"
+  sleep 20; press "a little later"
+  for r in 1 2; do
+    say "leave by the car's Home key, come back by the icon ($r)"
+    timeout 5 bash -c "echo 'keycode home' > /tmp/dhu-in"; sleep 12; shot "k3-left-$r"; where
+    tap_img ettube-icon 0.75 || { tap_img apps-dots || tap_img apps-split; sleep 5; shot "k3-apps-$r"; tap_img ettube-icon 0.75; }
+    sleep 12; shot "k3-back-$r"; where
+    oncar && echo "ROUND $r: back on the car screen" || echo "ROUND $r: NOT back on the car screen"
+  done
+  say "what our app wrote"
+  timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "tick|visibility" | tail -50
+  say "what Android Auto wrote"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "KEYCODE_MEDIA|media key|MediaKey|ettube|media app|primary|MediaBrowser" | cut -c32-230 | awk '!seen[$0]++' | tail -40
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
 if [ "$STAGE" = keys3 ]; then
   YM=com.google.android.apps.youtube.music
   say "KEYS 3: where do the car's buttons go: with another music app there, with it closed, with it switched off"

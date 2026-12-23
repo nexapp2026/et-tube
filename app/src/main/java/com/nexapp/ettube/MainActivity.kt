@@ -836,6 +836,24 @@ class MainActivity : Activity() {
         setPlayback(false)
     }
 
+    /*
+     * Android Auto sends the steering wheel buttons to a music source only. The app is one only while
+     * it is on the car screen: switched on for good, its icon opened Android Auto's music view
+     * instead of this screen (seen in the lab, 23.12.2026).
+     */
+    private fun carMusicSource(on: Boolean) {
+        try {
+            val service = android.content.ComponentName(this, CarMediaService::class.java)
+            val want = if (on) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            if (packageManager.getComponentEnabledSetting(service) == want) return
+            packageManager.setComponentEnabledSetting(service, want, android.content.pm.PackageManager.DONT_KILL_APP)
+            Journal.add("car music source ${if (on) "on" else "off"}")
+        } catch (e: Exception) {
+            Journal.add("car music source failed ${e.javaClass.simpleName}")
+        }
+    }
+
     private fun media(cmd: String) {
         Journal.add("media key $cmd")
         if (cmd == "pause") userPaused = true else if (cmd == "play") userPaused = false
@@ -1028,6 +1046,7 @@ class MainActivity : Activity() {
         }
         soundOnly = false
         wasOnCar = onCarSession
+        carMusicSource(onCarSession)
         if (onCarSession) carDisplay = displayId()
         // The page is never told that its window got hidden, so its sound can go on in the background.
         web.keepVisible = true
@@ -1095,6 +1114,7 @@ class MainActivity : Activity() {
         val phoneScreenOn = power.isInteractive
         val onPhone = displayId() == Display.DEFAULT_DISPLAY
         Journal.add("onStop ${state()}")
+        if (onPhone || phoneScreenOn) carMusicSource(false)
         if (!onPhone && !phoneScreenOn) {
             // On the car screen, stopped because the phone's screen went off: playback is left alone.
         } else if (playing && !userPaused && PlaybackService.running) {
@@ -1170,6 +1190,7 @@ class MainActivity : Activity() {
         soundOnly = false
         setPlayback(false)
         MediaHub.onCommand = null
+        carMusicSource(false)
         DimActivity.current?.finish()
         Journal.flush(this)
         root.removeAllViews()

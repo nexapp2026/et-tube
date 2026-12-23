@@ -63,13 +63,15 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
-        <!-- Tells Android Auto the app is also a music source, so the steering wheel buttons come to it
-             while it plays (they went to another music app). -->
+        <!-- A music source in Android Auto's eyes, so the steering wheel buttons come to the app. Off by
+             default and switched on only while the app is on the car screen: when it was always on,
+             Android Auto opened its music view instead of the app's own screen. -->
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
         <service
             android:name=".CarMediaService"
+            android:enabled="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
