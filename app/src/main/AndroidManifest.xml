@@ -63,6 +63,19 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- Tells Android Auto the app is also a music source, so the steering wheel buttons come to it
+             while it plays (they went to another music app). -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <service
+            android:name=".CarMediaService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
         <!-- Android's answer while installing an update of the app. -->
         <receiver
             android:name=".InstallResult"

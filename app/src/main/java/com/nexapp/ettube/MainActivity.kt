@@ -831,41 +831,9 @@ class MainActivity : Activity() {
     private var session: MediaSession? = null
 
     private fun buildSession() {
-        try {
-            session = MediaSession(this, "ETTube").apply {
-                setCallback(object : MediaSession.Callback() {
-                    override fun onPlay() = media("play")
-                    override fun onPause() = media("pause")
-                    override fun onStop() = media("pause")
-                    override fun onSkipToNext() = media("next")
-                    override fun onSkipToPrevious() = media("prev")
-                    override fun onFastForward() = media("next")
-                    override fun onRewind() = media("prev")
-                    override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
-                        val event = if (Build.VERSION.SDK_INT >= 33)
-                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, android.view.KeyEvent::class.java)
-                        else @Suppress("DEPRECATION")
-                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
-                        if (event?.action == android.view.KeyEvent.ACTION_DOWN) {
-                            when (event.keyCode) {
-                                android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
-                                android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
-                                android.view.KeyEvent.KEYCODE_CHANNEL_UP -> { media("next"); return true }
-                                android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
-                                android.view.KeyEvent.KEYCODE_MEDIA_REWIND,
-                                android.view.KeyEvent.KEYCODE_CHANNEL_DOWN -> { media("prev"); return true }
-                            }
-                            Journal.add("media button keyCode=${event.keyCode}")
-                        }
-                        return super.onMediaButtonEvent(mediaButtonIntent)
-                    }
-                })
-                isActive = true
-            }
-            setPlayback(false)
-        } catch (e: Exception) {
-            Journal.add("media session failed ${e.javaClass.simpleName}")
-        }
+        session = MediaHub.get(this)
+        MediaHub.onCommand = { cmd -> media(cmd) }
+        setPlayback(false)
     }
 
     private fun media(cmd: String) {
@@ -1198,10 +1166,10 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
         }
         PlaybackService.stop(this)
-        try {
-            session?.release()
-        } catch (e: Exception) {
-        }
+        // The session belongs to the whole app (the car holds on to it): it is only told nothing plays.
+        soundOnly = false
+        setPlayback(false)
+        MediaHub.onCommand = null
         DimActivity.current?.finish()
         Journal.flush(this)
         root.removeAllViews()

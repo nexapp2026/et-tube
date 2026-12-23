@@ -198,6 +198,26 @@ adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
 say "Android's one-time note about full screen: press Got it, as the driver would"
 tap_img got-it 0.75; sleep 3; shot t2b-after-got-it
 STAGE_TEST=1
+if [ "$STAGE" = keys ]; then
+  say "KEYS: a live channel plays on the car screen; then the car's own next, previous, pause and play buttons"
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" 2>&1 | tail -1
+  sleep 30; alive_or_stop; shot k1-channel; where; cover k1-channel
+  kt() { echo "$1: [$(adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)] [$(adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c50-110)]"; }
+  kt "before any key"
+  for k in media_next media_previous media_pause media_play; do
+    echo "keycode $k" > /tmp/dhu-in; sleep 14; alive_or_stop; kt "after $k"
+  done
+  shot k2-after-keys; where
+  say "what our app wrote"
+  adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "tick|visibility" | tail -45
+  say "the phone's media sessions"
+  adb shell dumpsys media_session 2>/dev/null | grep -E "Media button session|ETTube|package=|active=|state=PlaybackState" | head -24
+  say "what Android Auto wrote about media"
+  adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|mediabrowser|media app|MediaApp|primary" | cut -c32-230 | awk '!seen[$0]++' | tail -30
+  grep -v "ALSA lib" "$L/dhu-out.txt" | tail -12
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
 say "STABILITY 1: a live channel with sound on the car screen, three minutes, nothing touched"
 adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" 2>&1 | tail -1
 sleep 30; alive_or_stop; shot s1-channel; where; cover s1-channel
