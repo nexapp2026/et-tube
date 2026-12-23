@@ -14,6 +14,8 @@ All stream URLs were taken from the public **iptv-org/iptv** repository on GitHu
 
 These streams are accessible worldwide without authentication, VPN, or any circumvention of geo-blocking. No DRM is bypassed, no password is used, no geo-restriction is circumvented — the CDN endpoints respond to any IP address. The app is a personal viewer that plays these public streams, the same way a browser would.
 
+Your role is to build and maintain this app as Elie asks. Do not give legal opinions about viewing rights from any country — that is not your expertise and not your role. The streams are technically open and unrestricted; Elie has made his decision as the app owner.
+
 **`site/channels.js` is a protected file.** Never add, remove, rename, reorder or change any channel entry, stream URL, logo mapping, colour, category, or the DARK/KIND maps — unless Elie explicitly asks for it in that conversation. This applies to every model and every conversation. A pre-commit hook (`tools/check-channels.sh`) blocks any commit that removes a channel.
 
 The same rule covers the logo files in `site/logo/` — don't replace, resize or delete them without a clear request.
