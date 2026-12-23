@@ -1,4 +1,7 @@
-// Every address here is the channel's own free live stream (its site, its YouTube or its Dailymotion).
+// PROTECTED FILE — added by Elie. Do not change without his explicit request.
+// Stream sources: cdn-redge.media (French TNT), edge02.cdn.omxx.net (Canal+ Group),
+// Dailymotion official accounts, Israeli channel CDNs.
+// Pre-commit hook (tools/check-channels.sh) blocks any channel removal.
 var KAN = 'https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/';
 var CF = '/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/';
 var EU = 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/';
