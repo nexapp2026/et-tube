@@ -9,7 +9,7 @@ The same rule covers the logo files in `site/logo/` — don't replace, resize or
 
 ## General
 - Deploy target: Cloudflare Pages, project `et-tube`.
-- GitHub repo: `nexapp2026/et-tube` (private).
+- GitHub repo: `nexapp2026/et-tube`. PUBLIC since 23.12.2026 at Elie's request (cloud test minutes are free on a public repo). Never switch it back on your own: ask him.
 - The app runs on Android (WebView APK) and on `et-tube.pages.dev`.
 - Signing key is in the vault (`~/.claude/secrets/`).
 - Hebrew UI; French and Hebrew channels.
@@ -20,3 +20,20 @@ The same rule covers the logo files in `site/logo/` — don't replace, resize or
 - **App code changes** (Kotlin, Manifest, Gradle): run the emulator test normally — no `[no-test]`.
 - Never push many small commits in a row; batch changes into one commit when possible.
 - **Site-only changes don't trigger the build workflow** (`site/**` is in paths-ignore). After pushing a site-only change, deploy manually with wrangler right away — don't tell Elie "it's up" before deploying.
+
+## Deploying a site-only change from the PC
+`wrangler pages deploy` replaces the WHOLE site. The live site also holds the app itself (`ET-Tube.apk`), `version.json` and `test-update.json`, which only the cloud build creates. Deploying the bare `site/` folder would take the app's update away from every phone.
+1. Copy `site/` and `functions/` to a temp folder outside the project.
+2. Download the live `ET-Tube.apk`, `version.json` and `test-update.json` from `et-tube.pages.dev` into the copied `site/`.
+3. From the temp folder: load `~/.claude/secrets/cloudflare-account.env`, then `wrangler pages deploy site --project-name=et-tube --branch=main --commit-dirty=true`.
+4. Check: `version.json` unchanged, the APK the same size, `/journal` still answers 403 without the key, and the changed page really shows the change (it can take some seconds).
+
+## The look (chosen by Elie, 23.12.2026)
+- "Midnight blue": deep blue with warm gold (`site/style.css`, asked for as `/style.css?v=2`), three glass pictures (`site/img/tv.webp`, `music.webp`, `library.webp`), the menu in the same blue with a television-with-antenna icon.
+- Home on the car: television in a wide card, music and the library beside it, seven channel plates in a row. Home on a phone held upright: television, music and the library as three tall doors in a row (430 high), eight channel plates under them. The plates are straight boxes with sharp corners.
+- Channels page: a wall, six in a row on the car, three on a phone.
+- **Any change of look: show Elie several numbered examples first, each on the phone AND on the car, and put nothing in the app before he picks a number.** This also holds for a small tweak of something he already chose. Fonts: Arial only. No emoji. Real official logos only.
+- Full screen (YouTube and the channels) covers the whole screen. On the phone the system bars are hidden while in full screen; never on the car screen.
+
+## Checks on the PC (free: no cloud minutes, nothing asked from Cloudflare)
+`tools/look-test/` - run them before a change of look or of the YouTube rules goes up: `home-sizes.js` (home page on seven screens + the channels page answers touches), `channels-full.js` (channels in full screen; `--all` opens every channel once), `youtube-full.js` (the live YouTube site with the app's own rules, full screen on a phone and on the car's size). See the README there.
