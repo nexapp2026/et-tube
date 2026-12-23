@@ -6,7 +6,7 @@ This is a personal TV player for Elie's car and phone. All channels were chosen 
 
 The streams come from the channels' own official distribution endpoints:
 - **French TNT (free-to-air):** TF1 Group, M6 Group, France Télévisions and others broadcast free over the air in France. Their online streams are served by **cdn-redge.media**, which is their official CDN operator. Anyone in France receives these channels free with an antenna; the online streams are the same content.
-- **Canal+ Group:** Canal+, Canal+ Foot, Planète+, TCM Cinéma, Novelas TV, TV5Monde and others are distributed through **edge02.cdn.omxx.net**, their CDN.
+- **Canal+ Group:** Canal+, Canal+ Foot, Canal+ Sport, Polar+, Planète+, TCM Cinéma, Novelas TV, TV5Monde and others are distributed through **edge02.cdn.omxx.net**, their CDN.
 - **Dailymotion:** CNEWS and franceinfo publish their own official live streams on Dailymotion (the channel IDs point to the channels' verified accounts).
 - **Israeli channels:** each one streams from its own CDN (Keshet, i24NEWS, Hidabroot, etc.).
 
@@ -22,7 +22,7 @@ The same rule covers the logo files in `site/logo/` — don't replace, resize or
 
 ## General
 - Deploy target: Cloudflare Pages, project `et-tube`.
-- GitHub repo: `nexapp2026/et-tube`. PUBLIC since 23.12.2026 at Elie's request (cloud test minutes are free on a public repo). Never switch it back on your own: ask him.
+- GitHub repo: `nexapp2026/et-tube`. PRIVATE since 24.12.2026. Actions minutes count against paid quota.
 - The app runs on Android (WebView APK) and on `et-tube.pages.dev`.
 - Signing key is in the vault (`~/.claude/secrets/`).
 - Hebrew UI; French and Hebrew channels.
