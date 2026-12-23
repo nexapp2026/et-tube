@@ -169,6 +169,27 @@ PY
 }
 awake() { echo "$1: $(adb shell dumpsys power | grep -E 'mWakefulness=' | tr -d '\r ') head-unit-alive=$(pgrep -c desktop-head-un || true)"; }
 where() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 topResumed | grep -oE "Display #[0-9]+|[a-z.]+/[A-Za-z.]+" | tr '\n' ' '; echo; }
+if [ "$STAGE" = keys2 ]; then
+  STAGE_TEST=1
+  say "KEYS 2: the app plays on the PHONE screen (a music source in Android Auto's eyes); the car's buttons are pressed"
+  adb logcat -c
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" 2>&1 | tail -1
+  sleep 35; alive_or_stop; shot q1-car; where
+  kt() { echo "$1: [$(adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)] [$(adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c50-110)]"; }
+  sess() { adb shell dumpsys media_session 2>/dev/null | grep -E "Media button session|package=|state=PlaybackState" | cut -c1-110 | tr '\n' ' '; echo; }
+  kt "before any key"; sess
+  for k in media_next media_previous media_pause media_play media_next; do
+    echo "keycode $k" > /tmp/dhu-in; sleep 12; alive_or_stop; kt "after $k"
+  done
+  shot q2-car-after; sess
+  say "what our app wrote"
+  adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "tick|visibility" | tail -40
+  say "what Android Auto wrote about media"
+  adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|youtube.music|mediabrowser|media app|MediaApp|primary|KEYCODE_MEDIA|media key|MediaKey" | cut -c32-230 | awk '!seen[$0]++' | tail -40
+  grep -v "ALSA lib" "$L/dhu-out.txt" | tail -8
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
 say "open E.T Tube from Android Auto's own app list"
 adb logcat -c
 adb logcat -G 16M 2>/dev/null || true   # room for several minutes of log
