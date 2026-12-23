@@ -46,6 +46,14 @@ adb shell dumpsys package $GH | grep -E "versionName|codePath" | head -4
 say "our app"
 adb install -r ET-Tube.apk 2>&1 | tail -1
 
+if [ "$STAGE" = music2 ]; then
+  say "before the car is connected, the test says: the car moves. So the app is already a music source when Android Auto starts"
+  adb shell am start -n com.nexapp.ettube/.MainActivity --es ettube_drive on --es ettube_music "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
+  sleep 10; answer 2; sleep 2
+  adb shell dumpsys package com.nexapp.ettube | grep -A2 -E "enabledComponents" | tr -d '\r' | tr '\n' ' '; echo
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  adb shell am force-stop com.nexapp.ettube
+fi
 say "open Android Auto's settings"
 COMP=$(adb shell cmd package query-activities --brief -a com.android.settings.action.IA_SETTINGS 2>/dev/null | grep "$GH/" | head -1 | tr -d '\r ')
 [ -z "$COMP" ] && COMP=$(adb shell cmd package query-activities --brief -a com.android.settings.action.SETTINGS 2>/dev/null | grep "$GH/" | head -1 | tr -d '\r ')
@@ -169,6 +177,53 @@ PY
 }
 awake() { echo "$1: $(adb shell dumpsys power | grep -E 'mWakefulness=' | tr -d '\r ') head-unit-alive=$(pgrep -c desktop-head-un || true)"; }
 where() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 topResumed | grep -oE "Display #[0-9]+|[a-z.]+/[A-Za-z.]+" | tr '\n' ' '; echo; }
+if [ "$STAGE" = music2 ]; then
+  STAGE_TEST=1
+  say "MUSIC 2: the app was a music source before the car was connected. What is its icon while parked, while driving, and after it stops being a music source"
+  adb logcat -G 16M 2>/dev/null || true
+  jl() { timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-220 | grep -vE "visibility|focus=|onPause|onResume" | tail -"${1:-12}"; }
+  has() { timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -c "$1"; }
+  dhu() { timeout 5 bash -c "echo '$1' > /tmp/dhu-in" || echo "the head unit did not take: $1"; }
+  svc() { echo "music source: $(adb shell dumpsys package com.nexapp.ettube | grep -A2 -E 'enabledComponents|disabledComponents' | tr -d '\r' | tr '\n' ' ' | cut -c1-160)"; }
+  oncar() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 "ettube/.MainActivity" | grep -oE "Display #[0-9]+" | grep -qv "#0$"; }
+  svc
+  say "parked: the app list, our icon"
+  tap_img apps-dots || tap_img apps-split; sleep 6; shot n1-parked-launcher
+  tap_img ettube-icon 0.6; sleep 12; alive_or_stop; shot n2-parked-after-icon; where; jl 10
+  echo "PARKED: list asked $(has 'car list asked'), on the car display: $(oncar && echo yes || echo no)"
+  car_tap 690 330; sleep 14; shot n3-parked-after-row-tap; jl 12
+  say "the car moves; the app is closed completely"
+  dhu "parking_brake false"; dhu "gear 100"; dhu "speed 14"; dhu "restrict all"; sleep 10
+  adb shell am force-stop com.nexapp.ettube; sleep 4; adb logcat -c
+  dhu "keycode home"; sleep 8; shot n4-driving-launcher
+  tap_img ettube-icon 0.6; sleep 12; alive_or_stop; shot n5-driving-after-icon; where; jl 12
+  echo "DRIVING: list asked $(has 'car list asked')"
+  car_tap 690 330; sleep 16; shot n6-driving-after-row-tap; jl 14
+  if [ "$(has 'drive player: play')" = 0 ]; then
+    say "no row was hit: the car's play button instead"
+    dhu "keycode media_play"; sleep 18; shot n6b-after-play-key; jl 14
+  fi
+  sleep 15; shot n7-playing; jl 10
+  echo "PLAYER STARTED: $(has 'drive player: play')  HIDDEN SCREEN: $(has 'hidden screen')  VIDEO PLAY: $(has 'drive js video play')  TICKS: $(has 'drive js tick')"
+  for k in media_pause media_play media_next; do dhu "keycode $k"; sleep 8; echo "after $k: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|drive js video' | tail -2 | cut -c32-110 | tr '\n' '|')]"; done
+  shot n8-after-keys
+  timeout 20 adb shell dumpsys media_session 2>/dev/null | grep -E "state=PlaybackState|metadata:" | cut -c1-200 | head -4
+  timeout 20 adb shell dumpsys display 2>/dev/null | grep -E "ETTubeMusic" | cut -c1-160 | head -2
+  say "the car stands again and the test says so: does Android Auto notice, while connected, that the app is no music source any more"
+  dhu "speed 0"; dhu "gear 101"; dhu "parking_brake true"; dhu "restrict none"; sleep 8
+  adb shell am start -n com.nexapp.ettube/.MainActivity --es ettube_drive off 2>&1 | tail -1
+  sleep 20; svc; jl 6
+  adb shell input keyevent KEYCODE_HOME; sleep 3
+  dhu "keycode home"; sleep 8; shot n9-parked-launcher-after-switch
+  tap_img ettube-icon 0.6; sleep 14; shot n10-parked-after-icon; where; jl 10
+  oncar && echo "AFTER THE SWITCH: the full screen is on the car display" || echo "AFTER THE SWITCH: NOT on the car display"
+  say "what Android Auto wrote"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|MediaBrowser|media app|browse|PackageChang|package changed" | cut -c32-230 | awk '!seen[$0]++' | tail -45
+  say "did the app fall"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime: " | grep -A12 -i "ettube" | cut -c32-230 | head -30
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
 if [ "$STAGE" = keys2 ]; then
   STAGE_TEST=1
   say "KEYS 2: the app plays on the PHONE screen (a music source in Android Auto's eyes); the car's buttons are pressed"
