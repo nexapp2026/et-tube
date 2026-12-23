@@ -1,0 +1,16 @@
+# Pictures, channel logos and the player's code change rarely. The phone keeps them for a day and shows
+# them at once without asking the server; an older copy is still shown at once while a fresh one is
+# fetched behind it. (Before this, every opening of a page asked the server about each of them again.)
+# The pages themselves, the channel list and the app's update files are NOT here: they are always fresh.
+/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/logo/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/logo.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/hls.min.js
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/style.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
