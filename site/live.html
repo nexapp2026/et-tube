@@ -116,7 +116,7 @@ function play(c) {
   document.body.classList.add('playing');
   title.textContent = c.name;
   // The channel's name and logo, for the car's own music card and the phone's notification.
-  try { if (window.ETJ && ETJ.meta) ETJ.meta(JSON.stringify({ t: c.name, a: 'שידור חי', p: LOGO[c.name] ? location.origin + '/logo/' + LOGO[c.name] : '', d: 0, playing: true })); } catch (x) {}
+  try { if (window.ETJ && ETJ.meta) ETJ.meta(JSON.stringify({ t: c.name, a: 'שידור חי', p: LOGO[c.name] ? location.origin + '/logo/' + LOGO[c.name] : '', bg: DARK[c.name] ? '#23202a' : '#f7f5f0', d: 0, playing: true })); } catch (x) {}
   showBar();
   if (c.kind === 'dm') {
     node = document.createElement('iframe');

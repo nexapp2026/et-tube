@@ -4,6 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.media.MediaMetadata
 import android.media.browse.MediaBrowser
 import android.media.session.MediaSession
@@ -63,6 +67,7 @@ object MediaHub {
     private var artist = ""
     private var durationMs = 0L
     private var artUrl = ""
+    private var artBack = ""
     private var art: Bitmap? = null
 
     /**
@@ -75,7 +80,7 @@ object MediaHub {
             val o = JSONObject(json)
             main.post {
                 val length = o.optLong("d")
-                show(o.optString("t").take(200), o.optString("a").take(200), o.optString("p"), length)
+                show(o.optString("t").take(200), o.optString("a").take(200), o.optString("p"), length, o.optString("bg"))
                 if (length > 0 && o.has("pos") && o.optBoolean("playing") == lastPlaying) {
                     state(lastPlaying, o.optLong("pos"))
                 }
@@ -86,21 +91,22 @@ object MediaHub {
 
     /** Nothing in particular is playing any more: the card goes back to the app's name. */
     fun clear() {
-        main.post { show("", "", "", 0) }
+        main.post { show("", "", "", 0, "") }
     }
 
-    private fun show(newTitle: String, newArtist: String, picture: String, newDuration: Long) {
-        val key = "$newTitle|$newArtist|$picture|$newDuration"
+    private fun show(newTitle: String, newArtist: String, picture: String, newDuration: Long, back: String) {
+        val key = "$newTitle|$newArtist|$picture|$newDuration|$back"
         if (key == shown) return
         shown = key
         if (newTitle != title) Journal.add(if (newTitle.isEmpty()) "card: no title" else "card: a new title")
         title = newTitle
         artist = newArtist
         durationMs = newDuration
-        if (picture != artUrl) {
+        if (picture != artUrl || back != artBack) {
             art = null
             artUrl = picture
-            if (picture.startsWith("https://")) fetchArt(picture)
+            artBack = back
+            if (picture.startsWith("https://")) fetchArt(picture, back)
         }
         put()
     }
@@ -117,7 +123,35 @@ object MediaHub {
         }
     }
 
-    private fun fetchArt(url: String) {
+    /**
+     * A channel's logo, set in the middle of a square of the colour the site shows it on. Handed
+     * over as it is, a wide logo would be cut by the car to its middle and blown up.
+     */
+    private fun onPlate(logo: Bitmap, back: String): Bitmap {
+        val size = 400
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawColor(
+            try {
+                Color.parseColor(back)
+            } catch (e: Exception) {
+                0xFFF7F5F0.toInt()
+            }
+        )
+        val room = size * 0.72f
+        val scale = minOf(room / logo.width, room / logo.height)
+        val w = logo.width * scale
+        val h = logo.height * scale
+        canvas.drawBitmap(
+            logo,
+            null,
+            RectF((size - w) / 2f, (size - h) / 2f, (size + w) / 2f, (size + h) / 2f),
+            Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        )
+        return out
+    }
+
+    private fun fetchArt(url: String, back: String) {
         thread {
             try {
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -131,11 +165,12 @@ object MediaHub {
                 } else {
                     // Small enough to be handed to the car without trouble.
                     val side = maxOf(full.width, full.height)
-                    val small = if (side > 400)
+                    val small = if (back.isNotEmpty()) onPlate(full, back)
+                    else if (side > 400)
                         Bitmap.createScaledBitmap(full, full.width * 400 / side, full.height * 400 / side, true)
                     else full
                     main.post {
-                        if (artUrl == url) {
+                        if (artUrl == url && artBack == back) {
                             art = small
                             put()
                             Journal.add("card: picture in ${small.width}x${small.height}")
