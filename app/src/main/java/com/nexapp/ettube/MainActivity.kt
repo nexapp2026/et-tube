@@ -831,40 +831,26 @@ class MainActivity : Activity() {
     private var session: MediaSession? = null
 
     private fun buildSession() {
+        session = MediaHub.get(this)
+        MediaHub.onCommand = { cmd -> media(cmd) }
+        setPlayback(false)
+    }
+
+    /*
+     * Android Auto sends the steering wheel buttons to a music source only. The app is one only while
+     * it is on the car screen: switched on for good, its icon opened Android Auto's music view
+     * instead of this screen (seen in the lab, 23.12.2026).
+     */
+    private fun carMusicSource(on: Boolean) {
         try {
-            session = MediaSession(this, "ETTube").apply {
-                setCallback(object : MediaSession.Callback() {
-                    override fun onPlay() = media("play")
-                    override fun onPause() = media("pause")
-                    override fun onStop() = media("pause")
-                    override fun onSkipToNext() = media("next")
-                    override fun onSkipToPrevious() = media("prev")
-                    override fun onFastForward() = media("next")
-                    override fun onRewind() = media("prev")
-                    override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
-                        val event = if (Build.VERSION.SDK_INT >= 33)
-                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, android.view.KeyEvent::class.java)
-                        else @Suppress("DEPRECATION")
-                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
-                        if (event?.action == android.view.KeyEvent.ACTION_DOWN) {
-                            when (event.keyCode) {
-                                android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
-                                android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
-                                android.view.KeyEvent.KEYCODE_CHANNEL_UP -> { media("next"); return true }
-                                android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
-                                android.view.KeyEvent.KEYCODE_MEDIA_REWIND,
-                                android.view.KeyEvent.KEYCODE_CHANNEL_DOWN -> { media("prev"); return true }
-                            }
-                            Journal.add("media button keyCode=${event.keyCode}")
-                        }
-                        return super.onMediaButtonEvent(mediaButtonIntent)
-                    }
-                })
-                isActive = true
-            }
-            setPlayback(false)
+            val service = android.content.ComponentName(this, CarMediaService::class.java)
+            val want = if (on) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            if (packageManager.getComponentEnabledSetting(service) == want) return
+            packageManager.setComponentEnabledSetting(service, want, android.content.pm.PackageManager.DONT_KILL_APP)
+            Journal.add("car music source ${if (on) "on" else "off"}")
         } catch (e: Exception) {
-            Journal.add("media session failed ${e.javaClass.simpleName}")
+            Journal.add("car music source failed ${e.javaClass.simpleName}")
         }
     }
 
@@ -1060,6 +1046,7 @@ class MainActivity : Activity() {
         }
         soundOnly = false
         wasOnCar = onCarSession
+        carMusicSource(onCarSession)
         if (onCarSession) carDisplay = displayId()
         // The page is never told that its window got hidden, so its sound can go on in the background.
         web.keepVisible = true
@@ -1127,6 +1114,7 @@ class MainActivity : Activity() {
         val phoneScreenOn = power.isInteractive
         val onPhone = displayId() == Display.DEFAULT_DISPLAY
         Journal.add("onStop ${state()}")
+        if (onPhone || phoneScreenOn) carMusicSource(false)
         if (!onPhone && !phoneScreenOn) {
             // On the car screen, stopped because the phone's screen went off: playback is left alone.
         } else if (playing && !userPaused && PlaybackService.running) {
@@ -1198,10 +1186,11 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
         }
         PlaybackService.stop(this)
-        try {
-            session?.release()
-        } catch (e: Exception) {
-        }
+        // The session belongs to the whole app (the car holds on to it): it is only told nothing plays.
+        soundOnly = false
+        setPlayback(false)
+        MediaHub.onCommand = null
+        carMusicSource(false)
         DimActivity.current?.finish()
         Journal.flush(this)
         root.removeAllViews()

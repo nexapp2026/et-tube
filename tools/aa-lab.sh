@@ -169,6 +169,27 @@ PY
 }
 awake() { echo "$1: $(adb shell dumpsys power | grep -E 'mWakefulness=' | tr -d '\r ') head-unit-alive=$(pgrep -c desktop-head-un || true)"; }
 where() { adb shell dumpsys activity activities | grep -E "Display #|topResumedActivity" | grep -B1 topResumed | grep -oE "Display #[0-9]+|[a-z.]+/[A-Za-z.]+" | tr '\n' ' '; echo; }
+if [ "$STAGE" = keys2 ]; then
+  STAGE_TEST=1
+  say "KEYS 2: the app plays on the PHONE screen (a music source in Android Auto's eyes); the car's buttons are pressed"
+  adb logcat -c
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
+  sleep 25; alive_or_stop; shot q1-car; where
+  kt() { echo "$1: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)] [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c50-110)]"; }
+  sess() { timeout 20 adb shell dumpsys media_session 2>/dev/null | grep -E "Media button session|package=|state=PlaybackState" | cut -c1-110 | tr '\n' ' '; echo; }
+  kt "before any key"; sess
+  for k in media_next media_previous media_pause media_play media_next; do
+    echo "keycode $k" > /tmp/dhu-in; sleep 12; alive_or_stop; kt "after $k"
+  done
+  shot q2-car-after; sess
+  say "what our app wrote"
+  timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "tick|visibility" | tail -40
+  say "what Android Auto wrote about media"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|youtube.music|mediabrowser|media app|MediaApp|primary|KEYCODE_MEDIA|media key|MediaKey" | cut -c32-230 | awk '!seen[$0]++' | tail -40
+  grep -v "ALSA lib" "$L/dhu-out.txt" | tail -8
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
 say "open E.T Tube from Android Auto's own app list"
 adb logcat -c
 adb logcat -G 16M 2>/dev/null || true   # room for several minutes of log
@@ -176,9 +197,9 @@ oncar() { adb shell dumpsys activity activities | grep -E "Display #|topResumedA
 OK=0
 for n in 1 2 3 4; do
   tap_img apps-dots || tap_img apps-split; sleep 6; shot "t1-launcher-$n"
-  tap_img ettube-icon 0.75; sleep 12
+  tap_img ettube-icon 0.6; sleep 12
   if oncar; then OK=1; break; fi
-  tap_img ettube-icon 0.75; sleep 12
+  tap_img ettube-icon 0.6; sleep 12
   if oncar; then OK=1; break; fi
   adb shell am force-stop com.nexapp.ettube
 done
@@ -198,6 +219,69 @@ adb logcat -d -s ETTube 2>/dev/null | cut -c32-200 | tail -20
 say "Android's one-time note about full screen: press Got it, as the driver would"
 tap_img got-it 0.75; sleep 3; shot t2b-after-got-it
 STAGE_TEST=1
+if [ "$STAGE" = keys4 ]; then
+  say "KEYS 4: music source only while on the car screen. The app plays; the car's buttons; then leave and come back by the icon"
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
+  sleep 25; alive_or_stop; shot k1-playing; where
+  kt() { echo "$1: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)] [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c50-110)]"; }
+  press() { for k in media_next media_previous media_pause media_play; do timeout 5 bash -c "echo 'keycode $k' > /tmp/dhu-in" || echo "the head unit did not take $k"; sleep 9; alive_or_stop; kt "$1, after $k"; done; }
+  timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E "car music|car media" | cut -c20-120 | tail -4
+  press "on the car screen"
+  sleep 20; press "a little later"
+  for r in 1 2; do
+    say "leave by the car's Home key, come back by the icon ($r)"
+    timeout 5 bash -c "echo 'keycode home' > /tmp/dhu-in"; sleep 12; shot "k3-left-$r"; where
+    tap_img ettube-icon 0.6 || { tap_img apps-dots || tap_img apps-split; sleep 5; shot "k3-apps-$r"; tap_img ettube-icon 0.6; }
+    sleep 12; shot "k3-back-$r"; where
+    oncar && echo "ROUND $r: back on the car screen" || echo "ROUND $r: NOT back on the car screen"
+  done
+  say "what our app wrote"
+  timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "tick|visibility" | tail -50
+  say "what Android Auto wrote"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "KEYCODE_MEDIA|media key|MediaKey|ettube|media app|primary|MediaBrowser" | cut -c32-230 | awk '!seen[$0]++' | tail -40
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
+if [ "$STAGE" = keys3 ]; then
+  YM=com.google.android.apps.youtube.music
+  say "KEYS 3: where do the car's buttons go: with another music app there, with it closed, with it switched off"
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
+  sleep 25; alive_or_stop; shot k1-playing; where
+  kt() { echo "$1: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)] [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c50-110)]"; }
+  sess() { timeout 20 adb shell dumpsys media_session 2>/dev/null | grep -E "Media button session|package=|state=PlaybackState" | cut -c1-100 | tr '\n' ' '; echo; }
+  press() { for k in media_next media_previous media_pause media_play; do timeout 5 bash -c "echo 'keycode $k' > /tmp/dhu-in" || echo "the head unit did not take $k"; sleep 9; alive_or_stop; kt "$1, after $k"; done; }
+  say "A. the other music app is installed and was never opened"; sess; press A
+  say "B. the other music app is closed (force stop)"; adb shell am force-stop $YM; sleep 3; sess; press B
+  say "C. the other music app is switched off"; adb shell pm disable-user --user 0 $YM 2>&1 | tail -1; sleep 6; sess; press C
+  shot k2-end; where; sess
+  say "what our app wrote"
+  timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "tick|visibility" | tail -40
+  say "what Android Auto wrote about the keys"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "KEYCODE_MEDIA|media key|MediaKey|keyevent|youtube.music|ettube|media app|primary" | cut -c32-230 | awk '!seen[$0]++' | tail -40
+  grep -v "ALSA lib" "$L/dhu-out.txt" | grep -v "no frame" | tail -8
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
+if [ "$STAGE" = keys ]; then
+  say "KEYS: a live channel plays on the car screen; then the car's own next, previous, pause and play buttons"
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" 2>&1 | tail -1
+  sleep 30; alive_or_stop; shot k1-channel; where; cover k1-channel
+  kt() { echo "$1: [$(adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)] [$(adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c50-110)]"; }
+  kt "before any key"
+  for k in media_next media_previous media_pause media_play; do
+    echo "keycode $k" > /tmp/dhu-in; sleep 14; alive_or_stop; kt "after $k"
+  done
+  shot k2-after-keys; where
+  say "what our app wrote"
+  adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "tick|visibility" | tail -45
+  say "the phone's media sessions"
+  adb shell dumpsys media_session 2>/dev/null | grep -E "Media button session|ETTube|package=|active=|state=PlaybackState" | head -24
+  say "what Android Auto wrote about media"
+  adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|mediabrowser|media app|MediaApp|primary" | cut -c32-230 | awk '!seen[$0]++' | tail -30
+  grep -v "ALSA lib" "$L/dhu-out.txt" | tail -12
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
 say "STABILITY 1: a live channel with sound on the car screen, three minutes, nothing touched"
 adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/live.html?play=Euronews" 2>&1 | tail -1
 sleep 30; alive_or_stop; shot s1-channel; where; cover s1-channel
@@ -244,7 +328,7 @@ for r in 1 2 3; do
   # The app fills the whole car screen, so Android Auto's bar is hidden: the car's own Home key leaves it.
   echo "keycode home" > /tmp/dhu-in; sleep 15; shot "s3-left-$r"; where; ticks "round $r, away"
   echo "round $r away: processes [$(ghp)] starts=$(starts) displays=$(ndisp)"
-  tap_img ettube-icon 0.75 || { tap_img apps-dots || tap_img apps-split; sleep 5; shot "s3-apps-$r"; tap_img ettube-icon 0.75; }
+  tap_img ettube-icon 0.6 || { tap_img apps-dots || tap_img apps-split; sleep 5; shot "s3-apps-$r"; tap_img ettube-icon 0.6; }
   sleep 12; shot "s3-back-$r"; where; ticks "round $r, back"
   echo "round $r back: processes [$(ghp)] starts=$(starts) displays=$(ndisp)"
 done

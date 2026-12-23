@@ -13,6 +13,14 @@ on:
         description: 'Which lab script stage to run'
         required: false
         default: 'explore'
+      run:
+        description: 'Build run whose APK is tested (empty = the published one)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   lab:
@@ -36,7 +44,15 @@ jobs:
           echo "Chosen API level: $API"
 
       - name: Download the latest build of our app
-        run: curl -s -o ET-Tube.apk https://et-tube.pages.dev/ET-Tube.apk && ls -la ET-Tube.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "${{ inputs.run }}" ]; then
+            gh run download "${{ inputs.run }}" -R "${{ github.repository }}" -n ET-Tube-apk
+          else
+            curl -s -o ET-Tube.apk https://et-tube.pages.dev/ET-Tube.apk
+          fi
+          ls -la ET-Tube.apk
 
       - name: Desktop Head Unit and a virtual desktop
         run: |
