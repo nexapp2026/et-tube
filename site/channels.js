@@ -45,7 +45,15 @@ var CHANNELS = {
 
     ['Crime District', 'Séries', '#d4a017', 'hls', EU + 'crime_district/live.livx/playlist.m3u8'],
     ['Warner TV', 'Séries', '#1e3a5f', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/warner_tv_next/index.m3u8'],
-    ['TV Breizh', 'Divertissement', '#00b4d8', 'hls', EU + 'tv_breizh/live.livx/playlist.m3u8']
+    ['TV Breizh', 'Divertissement', '#00b4d8', 'hls', EU + 'tv_breizh/live.livx/playlist.m3u8'],
+    ['Série Club', 'Séries', '#2a7ab5', 'hls', EU + 'serie_club/live.livx/playlist.m3u8'],
+    ['C Star', 'Divertissement', '#f5c518', 'hls', EU + 'cstar/live.livx/playlist.m3u8'],
+    ['Canal+', 'Généraliste', '#141414', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/canal/index.m3u8'],
+    ['TCM Cinéma', 'Cinéma', '#8b1a1a', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/tcm_cinema/index.m3u8'],
+    ['Planète+ Aventure', 'Documentaires', '#3d8b37', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/planete_a_e_hd/index.m3u8'],
+    ['Planète+ Crime', 'Documentaires', '#5a7a7a', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/plan_te_crime/index.m3u8'],
+    ['Novelas TV', 'Séries', '#e60012', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/novelas_tv_hd/index.m3u8'],
+    ['TV5Monde', 'Généraliste', '#0040a0', 'hls', 'http://edge02.cdn.omxx.net/live/fr/fr/unit/tv5_monde/index.m3u8']
   ]
 };
 // The channel's own logo, and the plate behind it ('d' = dark plate, for a white logo).
@@ -60,8 +68,10 @@ var LOGO = {
   'Syfy': 'syfy.png', 'RTL9': 'rtl9.png', 'Téva': 'teva.png', 'Paris Première': 'parispremiere.png',
   'Ushuaïa TV': 'ushuaia.png', 'T18': 't18.png', 'NOVO19': 'novo19.png', 'Canal+ Foot': 'canalplusfoot.png',
   '13ème Rue': '13emerue.png', 'Crime District': 'crimedistrict.png', 'Warner TV': 'warnertv.png', 'TV Breizh': 'tvbreizh.png',
+  'Série Club': 'serieclub.png', 'C Star': 'cstar.png', 'Canal+': 'canalplus.png', 'TCM Cinéma': 'tcmcinema.png',
+  'Planète+ Aventure': 'planeteav.png', 'Planète+ Crime': 'planetecrime.png', 'Novelas TV': 'novelastv.png', 'TV5Monde': 'tv5monde.png',
 };
-var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1, 'T18': 1, 'Canal+ Foot': 1, 'Crime District': 1, 'Warner TV': 1, 'TV Breizh': 1 };
+var DARK = { 'ערוץ הריאליטי': 1, 'TMC': 1, 'T18': 1, 'Canal+ Foot': 1, 'Crime District': 1, 'Warner TV': 1, 'TV Breizh': 1, 'TCM Cinéma': 1 };
 // What each filter button shows.
 var KIND = { 'חדשות': 'news', 'Info': 'news' };
 var ALL = [];
