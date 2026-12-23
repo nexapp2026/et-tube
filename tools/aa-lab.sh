@@ -97,7 +97,7 @@ DHU=$(find dhu -name desktop-head-unit -type f | head -1)
 Xvfb :99 -screen 0 2400x1400x24 >/dev/null 2>&1 &
 # A wide car screen like the Kona's (1920x720 usable): Android Auto sends 1920x1080 with a black band
 # above and below, as it does in such cars.
-printf '[general]\ntouch = true\ntouchpad = false\ncontroller = false\ninstrumentcluster = false\nresolution = 1920x1080\nmarginheight = 360\ndpi = 160\nframerate = 30\n\n[sensors]\nlocation = true\nnight_mode = true\ndriving_status = true\n' > /tmp/car.ini
+printf '[general]\ntouch = true\ntouchpad = false\ncontroller = false\ninstrumentcluster = false\nresolution = 1920x1080\nmarginheight = 360\ndpi = 160\nframerate = 30\n\n[sensors]\nlocation = true\nnight_mode = true\ndriving_status = true\nspeed = true\ngear = true\nparking_brake = true\n' > /tmp/car.ini
 sleep 2
 adb forward tcp:5277 tcp:5277
 ( cd "$(dirname "$DHU")" && ./desktop-head-unit --help > "$OLDPWD/$L/dhu-help.txt" 2>&1; true )
@@ -239,6 +239,41 @@ if [ "$STAGE" = keys4 ]; then
   timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "tick|visibility" | tail -50
   say "what Android Auto wrote"
   timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "KEYCODE_MEDIA|media key|MediaKey|ettube|media app|primary|MediaBrowser" | cut -c32-230 | awk '!seen[$0]++' | tail -40
+  touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
+  say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
+fi
+if [ "$STAGE" = drive1 ]; then
+  say "DRIVE 1: the app plays on the car screen, then the car starts moving. What does Android Auto do with it, with the icon, with the sound"
+  adb shell am start -n com.nexapp.ettube/.MainActivity -d "https://et-tube.pages.dev/test-sound.html" 2>&1 | tail -1
+  sleep 25; alive_or_stop; shot d1-parked-playing; where
+  jl() { timeout 20 adb logcat -d -s ETTube 2>/dev/null | cut -c20-200 | grep -vE "visibility" | tail -"${1:-12}"; }
+  tick() { echo "$1: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep 'js tick' | tail -1 | cut -c20-110)]"; }
+  dhu() { timeout 5 bash -c "echo '$1' > /tmp/dhu-in" || echo "the head unit did not take: $1"; }
+  kt() { echo "$1: [$(timeout 20 adb logcat -d -s ETTube 2>/dev/null | grep -E 'media key|media button' | tail -1 | cut -c20-110)]"; }
+  tick "parked, playing"
+  say "the car starts moving (restrict all, gear drive, speed 14 m/s)"
+  dhu "parking_brake false"; dhu "gear 100"; dhu "speed 14"; dhu "restrict all"
+  sleep 15; alive_or_stop; shot d2-driving-app; where; tick "driving, 15s"; jl 14
+  sleep 20; shot d2b-driving-app-later; where; tick "driving, 35s"
+  for k in media_next media_pause media_play; do dhu "keycode $k"; sleep 8; kt "driving, after $k"; done
+  say "driving: home, the app list, tap our icon"
+  dhu "keycode home"; sleep 10; shot d3-driving-home; where; tick "driving, at home"
+  tap_img apps-dots || tap_img apps-split; sleep 6; shot d4-driving-launcher
+  tap_img ettube-icon 0.6; sleep 12; shot d5-driving-after-tap; where; tick "driving, after the icon tap"; jl 16
+  say "driving: the app is closed completely, then the icon again (the cold start in the middle of a drive)"
+  adb shell am force-stop com.nexapp.ettube; sleep 4
+  dhu "keycode home"; sleep 6
+  tap_img apps-dots || tap_img apps-split; sleep 6; shot d6-driving-launcher-cold
+  tap_img ettube-icon 0.6; sleep 12; shot d7-driving-cold-after-tap; where; jl 10
+  say "parked again"
+  dhu "speed 0"; dhu "gear 101"; dhu "parking_brake true"; dhu "restrict none"
+  sleep 10; dhu "keycode home"; sleep 6
+  tap_img apps-dots || tap_img apps-split; sleep 6; shot d8-parked-launcher
+  tap_img ettube-icon 0.6; sleep 14; shot d9-parked-after-tap; where; jl 14
+  oncar && echo "PARKED AGAIN: on the car screen" || echo "PARKED AGAIN: NOT on the car screen"
+  say "what Android Auto wrote"
+  timeout 20 adb logcat -d 2>/dev/null | grep -E " [IWEF] (GH|CAR)[A-Za-z_.]*[ ]*:" | grep -iE "ettube|restrict|driving|parked|UxRestrict|blocked|not allowed|media app|primary" | cut -c32-230 | awk '!seen[$0]++' | tail -50
+  grep -v "ALSA lib" "$L/dhu-out.txt" | tail -12
   touch /tmp/dhu-stop; pkill -f "sleep 100000" || true; pkill desktop-head-un || true; pkill Xvfb || true
   say "done ($STAGE)"; rm -rf /tmp/aa; exit 0
 fi
