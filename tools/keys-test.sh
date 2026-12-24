@@ -47,8 +47,16 @@ alive() {
   if [ "$(timeout 15 adb shell echo here 2> /dev/null | tr -d '\r')" = here ]; then LAST_ALIVE=$SECONDS; return 0; fi
   note "THE CLOUD PHONE DIED (not the app) after $FAILS failed checks: stopping"; exit 1
 }
+# The system gives the buttons to the app whose sound it heard last. Pressed a moment too early on a
+# slow cloud phone, a button reaches nobody, and that says nothing about the app: so wait for it.
+ours() {
+  local end=$((SECONDS + 12))
+  until A shell dumpsys media_session 2> /dev/null | grep -q "Media button session is $PKG"; do
+    [ $SECONDS -ge $end ] && { note "    (the system does not give the buttons to our app)"; return; }; sleep 0.5
+  done
+}
 # A button of the steering wheel or of a headset, the way the system hands it over.
-key() { mark; A shell cmd media_session dispatch "$1" > /dev/null 2>&1; }
+key() { ours; mark; A shell cmd media_session dispatch "$1" > /dev/null 2>&1; }
 car_id() { A shell dumpsys display | grep -oE "mDisplayId=[0-9]+" | cut -d= -f2 | sort -n | tail -1 | tr -d '\r'; }
 service() { A shell dumpsys activity services $PKG | grep -q "ServiceRecord.*PlaybackService" && echo on || echo off; }
 source_on() { A shell dumpsys package $PKG | grep -A6 "enabledComponents" | grep -q "CarMediaService" && echo on || echo off; }

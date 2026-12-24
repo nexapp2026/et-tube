@@ -22,7 +22,7 @@ The same rule covers the logo files in `site/logo/` — don't replace, resize or
 
 ## General
 - Deploy target: Cloudflare Pages, project `et-tube`.
-- GitHub repo: `nexapp2026/et-tube`. PRIVATE since 24.12.2026. Actions minutes count against paid quota.
+- GitHub repo: `nexapp2026/et-tube`. PUBLIC since the evening of 24.12.2026 (Elie asked, so that the cloud minutes are not counted). Everything pushed here is seen by everybody: no key, password or private detail in any file or commit message. Do not switch it back without his request.
 - The app runs on Android (WebView APK) and on `et-tube.pages.dev`.
 - Signing key is in the vault (`~/.claude/secrets/`).
 - Hebrew UI; French and Hebrew channels.
