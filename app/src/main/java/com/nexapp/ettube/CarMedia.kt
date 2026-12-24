@@ -36,8 +36,10 @@ object MediaHub {
 
     private val main = Handler(Looper.getMainLooper())
 
+    /** Whether the screen that holds the buttons is playing. */
     @Volatile
-    private var lastPlaying = false
+    var lastPlaying = false
+        private set
 
     private const val ACTIONS = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
         PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
@@ -183,13 +185,38 @@ object MediaHub {
         }
     }
 
-    /** The screen that is playing takes the commands: play, pause, next, prev. */
-    @Volatile
-    var onCommand: ((String) -> Unit)? = null
+    /*
+     * The open screens of the app, the one that came to the front last at the end: that one takes
+     * the commands (play, pause, next, prev). For a moment there are two of them: when the app is
+     * opened in the car while it is open on the phone, Android starts the new screen first and
+     * closes the old one only afterwards. The old one used to switch the buttons off while closing,
+     * the new screen's too, and the steering wheel did nothing any more (Elie's car, 24.12.2026).
+     */
+    private val screens = ArrayList<Pair<Any, (String) -> Unit>>()
+
+    /** This screen is the one in front now: the commands go to it. */
+    @Synchronized
+    fun take(screen: Any, onCommand: (String) -> Unit) {
+        screens.removeAll { it.first === screen }
+        screens.add(Pair(screen, onCommand))
+    }
+
+    /** This screen is closing: only its own place is given up, never the one of another screen. */
+    @Synchronized
+    fun leave(screen: Any) {
+        screens.removeAll { it.first === screen }
+    }
+
+    /** True for the screen the commands go to, false for one that was replaced by a newer one. */
+    @Synchronized
+    fun holds(screen: Any): Boolean = screens.lastOrNull()?.first === screen
+
+    @Synchronized
+    private fun target(): ((String) -> Unit)? = screens.lastOrNull()?.second
 
     private fun send(cmd: String) {
-        val target = onCommand
-        if (target == null) Journal.add("media key $cmd: no screen open") else target(cmd)
+        val screen = target()
+        if (screen == null) Journal.add("media key $cmd: no screen open") else screen(cmd)
     }
 
     @Synchronized

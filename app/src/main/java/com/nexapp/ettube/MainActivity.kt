@@ -585,8 +585,11 @@ class MainActivity : Activity() {
 
     /** Closes the black phone screen once the app has really left the car screen. */
     private val closeDim = Runnable {
-        Journal.add("closing dim: app left the screen")
-        DimActivity.current?.finish()
+        // Replaced by a newer screen in the car: the black phone screen is that one's now.
+        if (MediaHub.holds(this)) {
+            Journal.add("closing dim: app left the screen")
+            DimActivity.current?.finish()
+        }
     }
 
     private val openDim = Runnable { showDimOnPhone() }
@@ -621,7 +624,7 @@ class MainActivity : Activity() {
         /** What is playing (name, artist, picture), for the car's music card. Never to the journal. */
         @JavascriptInterface
         fun meta(json: String) {
-            if (json.length < 4000) MediaHub.meta(json)
+            if (json.length < 4000 && MediaHub.holds(this@MainActivity)) MediaHub.meta(json)
         }
     }
 
@@ -1034,8 +1037,15 @@ class MainActivity : Activity() {
 
     private fun buildSession() {
         session = MediaHub.get(this)
-        MediaHub.onCommand = { cmd -> media(cmd) }
+        takeButtons()
         setPlayback(false)
+    }
+
+    /** The buttons go to the screen that was opened, or brought back to the front, last. */
+    private fun takeButtons() {
+        if (MediaHub.holds(this)) return
+        MediaHub.take(this) { cmd -> media(cmd) }
+        MediaHub.state(playing)
     }
 
     /*
@@ -1073,7 +1083,7 @@ class MainActivity : Activity() {
         } else if (soundOnly) {
             handler.postDelayed(idleStop, 10 * 60 * 1000L)
         }
-        MediaHub.state(playing)
+        if (MediaHub.holds(this)) MediaHub.state(playing)
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
@@ -1217,6 +1227,7 @@ class MainActivity : Activity() {
         super.onStart()
         Journal.add("onStart ${state()}")
         cameBack = true
+        takeButtons()
         onCarSession = displayId() != Display.DEFAULT_DISPLAY
         handler.removeCallbacks(closeDim)
         handler.removeCallbacks(keepSound)
@@ -1233,6 +1244,8 @@ class MainActivity : Activity() {
         wasOnCar = onCarSession
         carMusicSource(onCarSession)
         if (onCarSession) carDisplay = displayId()
+        // Opened on the phone itself: the black screen that kept it awake for the car goes away.
+        else DimActivity.current?.finish()
         // The page is never told that its window got hidden, so its sound can go on in the background.
         web.keepVisible = true
         // Six hours at most, so a forgotten session can never drain the battery for days.
@@ -1299,10 +1312,13 @@ class MainActivity : Activity() {
         val phoneScreenOn = power.isInteractive
         val onPhone = displayId() == Display.DEFAULT_DISPLAY
         Journal.add("onStop ${state()}")
-        if (onPhone || phoneScreenOn) carMusicSource(false)
+        // False when the app was opened in the car while it was open here: the new screen is already
+        // on. What is shared (the music source, the sound service) is that one's, and this one is silent.
+        val inCharge = MediaHub.holds(this)
+        if (inCharge && (onPhone || phoneScreenOn)) carMusicSource(false)
         if (!onPhone && !phoneScreenOn) {
             // On the car screen, stopped because the phone's screen went off: playback is left alone.
-        } else if (playing && !userPaused && PlaybackService.running) {
+        } else if (inCharge && playing && !userPaused && PlaybackService.running) {
             /*
              * Left the screen while something with sound is playing (another app was opened, the
              * phone's screen was switched off, the navigation took the car screen): the picture is
@@ -1328,7 +1344,7 @@ class MainActivity : Activity() {
             web.onPause()
             webPaused = true
             onCarSession = false
-            PlaybackService.stop(this)
+            if (inCharge) PlaybackService.stop(this)
             try {
                 if (wakeLock?.isHeld == true) wakeLock?.release()
             } catch (e: Exception) {
@@ -1372,13 +1388,21 @@ class MainActivity : Activity() {
             (getSystemService(DISPLAY_SERVICE) as DisplayManager).unregisterDisplayListener(displays)
         } catch (e: Exception) {
         }
-        PlaybackService.stop(this)
         // The session belongs to the whole app (the car holds on to it): it is only told nothing plays.
         soundOnly = false
+        val inCharge = MediaHub.holds(this)
         setPlayback(false)
-        MediaHub.onCommand = null
-        carMusicSource(false)
-        DimActivity.current?.finish()
+        MediaHub.leave(this)
+        if (inCharge) {
+            PlaybackService.stop(this)
+            carMusicSource(false)
+            DimActivity.current?.finish()
+        } else {
+            // A newer screen took over (the app was open on the phone and then opened in the car, or
+            // the other way round): the buttons, the music source and the sound are that one's.
+            Journal.add("a newer screen has the buttons: left to it")
+            if (!MediaHub.lastPlaying) PlaybackService.stop(this)
+        }
         Journal.flush(this)
         root.removeAllViews()
         web.destroy()
