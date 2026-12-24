@@ -148,7 +148,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: QUICK=${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[quick]') }} bash tools/${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[update-test]') && 'update-test' || contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[signin-test]') && 'signin-test' || 'emulator-test' }}.sh
+          script: QUICK=${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[quick]') }} bash tools/${{ contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[update-test]') && 'update-test' || contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[signin-test]') && 'signin-test' || contains(format('{0} {1}', github.event.head_commit.message, inputs.test), '[keys-test]') && 'keys-test' || 'emulator-test' }}.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
