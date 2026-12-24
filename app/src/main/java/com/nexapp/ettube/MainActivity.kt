@@ -399,6 +399,63 @@ class MainActivity : Activity() {
               } catch(x){}
             }, true);
           }
+          /* "Send to the screen" (the button of the phone's menu). __etNow says what is on now: a video or a
+             song of YouTube, or a channel (the channels page answers for itself). While a television is
+             chosen (__etCastOn), the phone stays silent and whatever is opened next is handed to the app,
+             which sends it to the television; when the owner stops, the phone carries on from second "at".
+             When it ends in any other way (at below 0: the television was switched off, or taken by
+             someone else), the phone stays silent: it never starts playing by itself. */
+          var mainVideo = function(){ return document.querySelector('video.html5-main-video') || document.querySelector('video'); };
+          window.__etNow = function(){
+            try {
+              if (typeof window.etCastInfo === 'function') return window.etCastInfo();
+              if (!/(^|\.)youtube\.com$/.test(location.hostname)) return null;
+              var mp = document.getElementById('movie_player'), d = (mp && mp.getVideoData && mp.getVideoData()) || {};
+              var id = null;
+              if (location.pathname === '/watch') id = (location.search.match(/[?&]v=([^&]+)/) || [])[1] || null;
+              else if (location.pathname.indexOf('/shorts/') === 0) id = location.pathname.split('/')[2] || null;
+              else if (location.hostname === 'music.youtube.com' && d.video_id) id = d.video_id;
+              if (!id) return null;
+              var v = mainVideo(), live = !!d.isLive;
+              return { kind: 'yt', ok: true, id: id, list: (location.search.match(/[?&]list=([^&]+)/) || [])[1] || '',
+                       t: (v && !live && isFinite(v.currentTime)) ? Math.floor(v.currentTime) : 0 };
+            } catch(e){ return null; }
+          };
+          var castSent = '';
+          window.__etCastOn = function(on, key, at){
+            window.__etCasting = !!on; castSent = on ? (key || '') : '';
+            try {
+              if (typeof window.etCastMode === 'function') { window.etCastMode(!!on, at >= 0); return; }
+              var v = mainVideo(); if (!v) return;
+              /* The video that goes to the television stops here, with or without sound (opened straight from
+                 an address, the site starts it silent). Only the silent previews of the lists are left alone. */
+              if (on) { if (!v.muted || window.__etNow()) v.pause(); return; }
+              if (!(at >= 0)) return;
+              if (at > 0 && isFinite(v.duration) && at < v.duration - 3) v.currentTime = at;
+              v.play();
+            } catch(e){}
+          };
+          /* Only the page itself speaks for what is on. The small frames inside it (a sign-in, an advert) run
+             this script too and share the app's ear: one of them saying "nothing here" would take the strip away. */
+          var castCan = null, castTop = false;
+          try { castTop = window.top === window; } catch(e){}
+          if (castTop) setInterval(function(){
+            try {
+              if (!window.ETJ || !ETJ.cast) return;
+              /* The strip "send to the screen" is on the phone only while something that can be sent is on the page. */
+              var now = window.__etNow(), can = !!(now && now.ok);
+              if (can !== castCan && ETJ.castCan) { castCan = can; ETJ.castCan(can); }
+              if (!window.__etCasting || typeof window.etCastMode === 'function') return;
+              var v = mainVideo();
+              /* The television plays it, not the phone. The small silent previews of the lists are left alone. */
+              if (v && !v.paused && (now || (!v.muted && v.volume > 0))) v.pause();
+              if (!now || now.kind !== 'yt') return;
+              var key = 'yt:' + now.id;
+              if (key === castSent) return;
+              castSent = key; now.t = 0;
+              ETJ.cast(JSON.stringify(now));
+            } catch(e){}
+          }, 400);
           /* Media buttons (steering wheel, headset): next and previous song or channel, play, pause. */
           window.__etMedia = function(cmd){
             try {
@@ -475,6 +532,9 @@ class MainActivity : Activity() {
     private lateinit var web: CarWebView
     private lateinit var navBar: LinearLayout
     private val navTabs = ArrayList<TextView>()
+
+    /** "Send to the screen": the strip above the menu, on the phone only (see CastUi.kt). */
+    private lateinit var cast: CastUi
     private var keyboardOpen = false
     private val handler = Handler(Looper.getMainLooper())
 
@@ -626,6 +686,18 @@ class MainActivity : Activity() {
         fun meta(json: String) {
             if (json.length < 4000 && MediaHub.holds(this@MainActivity)) MediaHub.meta(json)
         }
+
+        /** Something new was opened while a television is chosen: it goes to the television. */
+        @JavascriptInterface
+        fun cast(json: String) {
+            if (json.length < 4000) handler.post { cast.fromPage(json) }
+        }
+
+        /** A video, a song or a channel that can be sent is on the page (or no longer): the strip follows. */
+        @JavascriptInterface
+        fun castCan(can: Boolean) {
+            handler.post { cast.pageHas(can) }
+        }
     }
 
     private fun displayId(): Int {
@@ -672,6 +744,7 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        cast = CastUi(this, root, web) { layoutNav() }
         buildSwitch()
         setContentView(root)
         buildSession()
@@ -776,6 +849,8 @@ class MainActivity : Activity() {
                 MediaHub.clear()
                 // Older WebViews cannot run a script before the page: this is the next best moment.
                 if (!scriptAtStart) web.evaluateJavascript(pageScript, null)
+                // A new page has nothing to send until it says so itself.
+                cast.pageHas(false)
             }
 
             override fun onPageCommitVisible(view: WebView, url: String) {
@@ -785,6 +860,7 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 if (!scriptAtStart) web.evaluateJavascript(pageScript, null)
                 applyWideScreenCss()
+                cast.pageLoaded()
                 // The site's name only, never the page.
                 Journal.add("page finished ${android.net.Uri.parse(url).host}")
             }
@@ -1144,9 +1220,13 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams(0, dp(50), 1f).apply { leftMargin = dp(3); rightMargin = dp(3) }
             }
         }
+        // "Send to the screen": a strip above the bottom menu (beside the side one), on the phone's own screen
+        // only. There is nothing to send to from a car, so the car never shows it.
+        val castShown = shown && displayId() == Display.DEFAULT_DISPLAY
+        val castRoom = cast.place(side, if (shown) thick else 0, castShown)
         (web.layoutParams as FrameLayout.LayoutParams).apply {
             rightMargin = if (shown && side) thick else 0
-            bottomMargin = if (shown && !side) thick else 0
+            bottomMargin = (if (shown && !side) thick else 0) + castRoom
         }
         web.requestLayout()
     }
@@ -1178,6 +1258,10 @@ class MainActivity : Activity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (displayId() == Display.DEFAULT_DISPLAY && cast.louder(keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP)) return true
+            return super.onKeyDown(keyCode, event)
+        }
         when (keyCode) {
             android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
             android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
@@ -1197,9 +1281,18 @@ class MainActivity : Activity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        // The press went to the television's volume: its release is not for the phone's own volume either.
+        if ((keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) &&
+            displayId() == Display.DEFAULT_DISPLAY && cast.hasVolume()
+        ) return true
+        return super.onKeyUp(keyCode, event)
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         when {
+            cast.closeSheet() -> Unit
             fullView != null -> leaveFullScreen()
             web.canGoBack() -> web.goBack()
             else -> moveTaskToBack(true)
@@ -1257,6 +1350,7 @@ class MainActivity : Activity() {
             web.onResume()
             webPaused = false
         }
+        if (!onCarSession) cast.cameBack()
     }
 
     override fun onResume() {
@@ -1312,6 +1406,8 @@ class MainActivity : Activity() {
         val phoneScreenOn = power.isInteractive
         val onPhone = displayId() == Display.DEFAULT_DISPLAY
         Journal.add("onStop ${state()}")
+        // What was sent to a television goes on there by itself; the phone only lets go of its line.
+        if (onPhone) cast.wentAway()
         // False when the app was opened in the car while it was open here: the new screen is already
         // on. What is shared (the music source, the sound service) is that one's, and this one is silent.
         val inCharge = MediaHub.holds(this)
@@ -1403,6 +1499,7 @@ class MainActivity : Activity() {
             Journal.add("a newer screen has the buttons: left to it")
             if (!MediaHub.lastPlaying) PlaybackService.stop(this)
         }
+        cast.release()
         Journal.flush(this)
         root.removeAllViews()
         web.destroy()
