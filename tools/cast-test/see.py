@@ -26,12 +26,21 @@ def sh(*args):
 
 def layout():
     said = ''
-    for _ in range(3):
+    for _ in range(4):
         # An old answer must never be taken for a new one.
         sh('adb', 'shell', 'rm', '-f', '/sdcard/see.xml')
         said = sh('adb', 'shell', 'uiautomator', 'dump', '/sdcard/see.xml')
         xml = sh('adb', 'exec-out', 'cat', '/sdcard/see.xml')
         if '<hierarchy' in xml:
+            # The cloud's phone is slow, and its own launcher is often reported as "not responding": that window
+            # covers everything. It is answered "Wait". The same window about our own app is left there, to be seen.
+            stuck = next((n for n in nodes(xml) if re.search(r"isn.t responding", n['label'])), None)
+            wait = next((n for n in nodes(xml) if n['label'] == 'Wait'), None)
+            if stuck and wait and 'E.T Tube' not in stuck['label']:
+                x1, y1, x2, y2 = wait['box']
+                sh('adb', 'shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                time.sleep(1.5)
+                continue
             return xml
         time.sleep(1)
     sys.stderr.write('the screen could not be read: ' + said.strip()[:120] + '\n')

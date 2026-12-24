@@ -152,6 +152,8 @@ is "the television that is not there is up" "$(fake on)" true
 A shell input keyevent 224; A shell wm dismiss-keyguard
 # The system's own "you are in full screen" card would sit on top of the screen in that step.
 A shell settings put secure immersive_mode_confirmations confirmed
+# Nor its "this app isn't responding" about its own launcher (the first run of this test was blind because of it).
+A shell settings put global hide_error_dialogs 1
 # Not with ping: GitHub's machines do not let it out, and the wait always ran to its end (two minutes).
 for i in $(seq 1 30); do A shell dumpsys connectivity 2> /dev/null | grep -q "&VALIDATED" && break; sleep 1; done
 note "network after $SECONDS s; the phone's own addresses: $(A shell ip -4 -o addr 2> /dev/null | awk '{print $2 "=" $4}' | tr '\n' ' ')"
@@ -192,6 +194,8 @@ if send "first time"; then
     unseen "the strip gave its place to the bar" "$STRIP" 5
     above "the bar lies above the menu" '^הפסק$' "$MENU"
     page_above "the page ends above the bar" '^הפסק$'
+    beside "as in the example he chose: the name on the right, stop on the left" '^הפסק$' "$TV"
+    beside "and pause between them" '^השהה$' "$TV"
     shot 3-bar; texts_to_report "3-bar"
   fi
 fi

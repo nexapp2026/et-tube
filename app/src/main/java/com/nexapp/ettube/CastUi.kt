@@ -96,6 +96,17 @@ class CastUi(
     /** True while a television is chosen: also during the seconds it takes to reach it, and while the line is let go. */
     val on: Boolean get() = wanted != null || connecting
 
+    /**
+     * Hebrew reads from the right, and this app does not declare right-to-left support (it would turn the menu
+     * he knows around), so Android ignores a layout direction here. The things of a row are therefore written in
+     * reading order, and this puts the first one on the right.
+     */
+    private fun fromTheRight(row: LinearLayout) {
+        val all = (0 until row.childCount).map { row.getChildAt(it) }
+        row.removeAllViews()
+        all.reversed().forEach { row.addView(it) }
+    }
+
     private fun dp(v: Int): Int = (v * activity.resources.displayMetrics.density + 0.5f).toInt()
 
     private fun say(words: String) = Toast.makeText(activity, words, Toast.LENGTH_LONG).show()
@@ -115,7 +126,6 @@ class CastUi(
         }
         val panel = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(20), dp(18), dp(20), dp(14))
             background = GradientDrawable().apply {
                 setColor(ink)
@@ -128,11 +138,13 @@ class CastUi(
             this.text = "שליחה למסך"
             setTextColor(gold)
             textSize = 19f
+            gravity = Gravity.RIGHT
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
         note = TextView(activity).apply {
             setTextColor(soft)
             textSize = 14f
+            gravity = Gravity.RIGHT
             setPadding(0, dp(4), 0, dp(8))
         }
         panel.addView(note)
@@ -221,6 +233,7 @@ class CastUi(
             this.text = tv.name
             setTextColor(if (current) gold else bright)
             textSize = 17f
+            gravity = Gravity.RIGHT
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setPadding(dp(12), 0, dp(12), 0)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -241,6 +254,7 @@ class CastUi(
                 choose(tv)
             }
         }
+        fromTheRight(r)
         list.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(8)
         })
@@ -752,7 +766,6 @@ class CastUi(
         addView(View(activity).apply { setBackgroundColor(line) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
         }
         row.addView(ImageView(activity).apply {
@@ -764,8 +777,9 @@ class CastUi(
             setTextColor(bright)
             textSize = 15f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            setPaddingRelative(dp(10), 0, 0, 0)
+            setPadding(0, 0, dp(10), 0)
         })
+        fromTheRight(row)
         addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
@@ -782,9 +796,8 @@ class CastUi(
         if (bar == null) {
             val b = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
                 gravity = Gravity.CENTER_VERTICAL
-                setPaddingRelative(dp(12), 0, dp(4), 0)
+                setPadding(dp(4), 0, dp(12), 0)
                 background = GradientDrawable().apply {
                     setColor(ink)
                     setStroke(dp(1), line)
@@ -797,13 +810,14 @@ class CastUi(
             }, LinearLayout.LayoutParams(dp(24), dp(24)))
             val words = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                setPaddingRelative(dp(10), 0, dp(6), 0)
+                setPadding(dp(6), 0, dp(10), 0)
                 // A touch on the name opens the list: the other televisions, and "stop".
                 setOnClickListener { tap() }
             }
             barName = TextView(activity).apply {
                 setTextColor(bright)
                 textSize = 14f
+                gravity = Gravity.RIGHT
                 typeface = Typeface.create("sans-serif", Typeface.BOLD)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -811,6 +825,7 @@ class CastUi(
             barState = TextView(activity).apply {
                 setTextColor(soft)
                 textSize = 12f
+                gravity = Gravity.RIGHT
                 maxLines = 1
             }
             words.addView(barName)
@@ -822,6 +837,7 @@ class CastUi(
             barPlay = icon(R.drawable.ic_pause, gold, "השהה") { toggle() }
             b.addView(barPlay, size)
             b.addView(icon(R.drawable.ic_close, bright, "הפסק") { stop() }, size)
+            fromTheRight(b)
             root.addView(b)
             bar = b
         }
