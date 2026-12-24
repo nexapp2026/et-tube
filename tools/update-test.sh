@@ -20,7 +20,7 @@ log "install"
 adb install -r ET-Tube.apk | tee -a "$R/steps.txt"
 for p in POST_NOTIFICATIONS READ_PHONE_STATE READ_CALL_LOG READ_CONTACTS; do adb shell pm grant $PKG android.permission.$p; done
 adb shell dumpsys package $PKG | grep -m1 versionName | tee -a "$R/steps.txt"
-for i in $(seq 1 30); do adb shell "ping -c 1 -W 2 et-tube.pages.dev" 2>/dev/null | grep -q "1 received" && break; sleep 3; done
+for i in $(seq 1 30); do timeout 20 adb shell dumpsys connectivity 2>/dev/null | grep -q "&VALIDATED" && break; sleep 3; done
 adb logcat -c
 
 log "1. first opening: asked"

@@ -27,7 +27,8 @@ echo "car display id: $CAR" | tee -a "$R/steps.txt"
 
 log "wait for the network"
 for i in $(seq 1 30); do
-  if adb shell "ping -c 1 -W 2 et-tube.pages.dev" 2>/dev/null | grep -q "1 received\|1 packets received"; then echo "network ready after $i tries" | tee -a "$R/steps.txt"; break; fi
+  # Not with ping: GitHub's machines do not let it out, and the wait always ran to its end.
+  if timeout 20 adb shell dumpsys connectivity 2>/dev/null | grep -q "&VALIDATED"; then echo "network ready after $i tries" | tee -a "$R/steps.txt"; break; fi
   sleep 3
 done
 adb logcat -c

@@ -24,7 +24,7 @@ for p in POST_NOTIFICATIONS READ_PHONE_STATE READ_CALL_LOG READ_CONTACTS; do adb
 adb shell dumpsys package com.google.android.webview com.android.webview | grep -m2 versionName | tee -a "$R/steps.txt"
 adb shell am broadcast -n com.nexapp.fakecall/.AddAccounts > /dev/null; sleep 5
 adb shell dumpsys account | grep -m4 "Account {" | tee -a "$R/steps.txt"
-for i in $(seq 1 30); do adb shell "ping -c 1 -W 2 accounts.google.com" 2>/dev/null | grep -q "1 received" && break; sleep 3; done
+for i in $(seq 1 30); do timeout 20 adb shell dumpsys connectivity 2>/dev/null | grep -q "&VALIDATED" && break; sleep 3; done
 adb logcat -c
 
 log "1. from YouTube itself: the sign-in button"

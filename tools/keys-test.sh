@@ -14,15 +14,20 @@ mkdir -p "$R"
 FAILS=0
 MARK=0
 CHANNEL="https://et-tube.pages.dev/live.html?play=Euronews"
+# On the phone's own screen a small test video is used: a live channel there freezes the cloud phone
+# itself (seen again and again since 1.0.87, also before any change of the buttons).
+CLIP="https://et-tube.pages.dev/test-sound.html"
 
 say() { echo "=== $*" | tee -a "$R/steps.txt"; }
 note() { echo "$*" | tee -a "$R/steps.txt"; }
 A() { timeout 25 adb "$@"; }
-# The app's journal, and the part of it written since the last mark.
-jl() { A logcat -d -s ETTube:I 2>/dev/null | tr -d '\r'; }
-mark() { MARK=$(jl | wc -l); }
-since() { jl | tail -n +$((MARK + 1)); }
-wait_for() { local i; for i in $(seq 1 "$2"); do since | grep -qE "$1" && return 0; sleep 1; done; return 1; }
+# The app's journal runs into a file here for as long as the test lasts. (Asking the phone for its
+# whole log every second made the first run of this test three times slower than its steps.)
+LOG="$R/journal.txt"
+: > "$LOG"
+mark() { MARK=$(wc -l < "$LOG"); }
+since() { tail -n +$((MARK + 1)) "$LOG" | tr -d '\r'; }
+wait_for() { local end=$((SECONDS + $2)); until since | grep -qE "$1"; do alive; [ $SECONDS -ge $end ] && return 1; sleep 0.3; done; }
 check() { # what it proves | the line to wait for | seconds
   if wait_for "$2" "$3"; then note "PASS $1"; else note "FAIL $1 (no line like: $2)"; FAILS=$((FAILS + 1)); fi
 }
@@ -35,7 +40,13 @@ is() { # what it proves | value | wanted
 soon() { # what it proves | command | wanted: asked again for ten seconds
   local i v; for i in $(seq 1 10); do v=$($2); [ "$v" = "$3" ] && break; sleep 1; done; is "$1" "$v" "$3"
 }
-alive() { A get-state 2>/dev/null | grep -q device && return 0; note "THE CLOUD PHONE DIED (not the app): stopping"; exit 1; }
+# A frozen cloud phone keeps every question hanging: seen at once here, not after a quarter of an hour.
+LAST_ALIVE=0
+alive() {
+  [ $((SECONDS - LAST_ALIVE)) -lt 8 ] && return 0
+  if [ "$(timeout 15 adb shell echo here 2> /dev/null | tr -d '\r')" = here ]; then LAST_ALIVE=$SECONDS; return 0; fi
+  note "THE CLOUD PHONE DIED (not the app) after $FAILS failed checks: stopping"; exit 1
+}
 # A button of the steering wheel or of a headset, the way the system hands it over.
 key() { mark; A shell cmd media_session dispatch "$1" > /dev/null 2>&1; }
 car_id() { A shell dumpsys display | grep -oE "mDisplayId=[0-9]+" | cut -d= -f2 | sort -n | tail -1 | tr -d '\r'; }
@@ -46,9 +57,9 @@ version() { A shell dumpsys package $PKG | grep -m1 versionName | tr -d '\r '; }
 put() { timeout 120 adb install -r "$1" 2>&1 | tail -1 | tee -a "$R/steps.txt"; note "installed: $(version)"; }
 # Android Auto starts the app afresh on its own screen; the screen that was open on the phone is then
 # closed (seen in Elie's journal: onCreate in the car, and only after it onStop + onDestroy on the phone).
-open_on() { A shell am start --display "$1" -f 0x10008000 -n $PKG/.MainActivity -d "$CHANNEL" > /dev/null 2>&1; }
+open_on() { A shell am start --display "$1" -f 0x10008000 -n $PKG/.MainActivity -d "${2:-$CHANNEL}" > /dev/null 2>&1; }
 open_phone_then_car() {
-  A shell am force-stop $PKG; A logcat -c; mark
+  A shell am force-stop $PKG; mark
   A shell am start -n $PKG/.MainActivity > /dev/null 2>&1
   check "$1: opened on the phone" "page finished" 40
   mark; open_on "$CAR"
@@ -62,13 +73,16 @@ open_phone_then_car() {
 }
 
 say "a phone and a second screen that stands in for the car"
-# Room for the whole run: lines pushed out of the phone's log would look like buttons that did nothing.
-A logcat -G 16M
+adb logcat -s ETTube:I > "$LOG" 2> /dev/null &
+LOGGER=$!
+trap 'kill $LOGGER 2> /dev/null' EXIT
 A shell settings put global overlay_display_devices 1920x720/160
 sleep 4
 CAR=$(car_id)
 note "car screen: $CAR"
-for i in $(seq 1 30); do A shell "ping -c 1 -W 2 et-tube.pages.dev" 2>/dev/null | grep -q "1 received" && break; sleep 2; done
+# Not with ping: GitHub's machines do not let it out, and the wait always ran to its end (two minutes).
+for i in $(seq 1 30); do A shell dumpsys connectivity 2> /dev/null | grep -q "&VALIDATED" && break; sleep 1; done
+note "network after $SECONDS s"
 
 PUBLISHED=$(curl -s -m 20 https://et-tube.pages.dev/version.json | grep -oE '"build": *[0-9]+' | grep -oE '[0-9]+')
 if [ "${PUBLISHED:-0}" -ge 1 ] && [ "$PUBLISHED" -le 101 ]; then
@@ -80,7 +94,6 @@ if [ "${PUBLISHED:-0}" -ge 1 ] && [ "$PUBLISHED" -le 101 ]; then
   key next
   check "old: the button is lost (the fault of the real car, reproduced)" "media key next: no screen open" 8
   is "old: the closed screen switched the music source off too" "$(source_on)" off
-  jl > "$R/journal-1-old.txt"
   alive
 else
   say "1. skipped: the published app (${PUBLISHED:-?}) already has the repair of 1.0.102 and later"
@@ -121,15 +134,16 @@ absent "previous is not lost" "no screen open"
 alive
 
 say "4. the other way round: opened on the phone while it is in the car"
-mark; open_on 0
+mark; open_on 0 "$CLIP"
 check "the car's screen is closed after the new one" "onDestroy finishing=true" 25
-check "the channel plays on the phone" "js video play" 60
+check "the video plays on the phone" "js video play" 40
 soon "no music source for the car any more" source_on off
 soon "the black screen is gone from the phone" dim_open off
 soon "the sound service is on" service on
-key next
-check "next on the phone" "media key next$" 8
-check "next on the phone changes the channel" "card: a new title" 15
+key pause; check "pause on the phone" "js video pause" 10
+key play; check "play on the phone" "js video play" 20
+key next; check "next arrives on the phone" "media key next$" 8
+absent "next on the phone is not lost" "no screen open"
 
 say "5. and in the car once more, then the car is disconnected"
 mark; open_on "$CAR"
@@ -158,8 +172,7 @@ key next
 check "next in the car" "media key next$" 8
 check "next in the car changes the channel" "card: a new title" 15
 
-jl > "$R/journal-2-new.txt"
 A logcat -d -t 4000 2>/dev/null | grep -iE "AndroidRuntime|FATAL EXCEPTION|ettube.*(denied|not allowed|SecurityException)" | tail -60 > "$R/problems.txt" || true
 [ -s "$R/problems.txt" ] && { note "problems:"; head -20 "$R/problems.txt" | tee -a "$R/steps.txt"; }
-say "done: $([ $FAILS -eq 0 ] && echo ALL GOOD || echo "$FAILS FAILED")"
+say "done in $((SECONDS / 60)) min $((SECONDS % 60)) s: $([ $FAILS -eq 0 ] && echo ALL GOOD || echo "$FAILS FAILED")"
 [ $FAILS -eq 0 ]

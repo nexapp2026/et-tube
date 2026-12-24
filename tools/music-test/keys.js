@@ -34,11 +34,17 @@ const now = () => {
         if (s === 'prev') await p.evaluate(() => { const v = document.querySelector('video'); if (v && v.currentTime > 5 && document.getElementById('movie_player')) v.currentTime = 1; });
         await p.evaluate(x => window.__etMedia(x), s);
         const want = s === 'next' || s === 'prev' ? 'change' : s;
-        const ok = await p.waitForFunction(([want, before, src]) => { const n = eval('(' + src + ')')();
-          return want === 'change' ? n.what !== before && n.what !== '?' : want === 'pause' ? n.paused === true : n.paused === false; }, [want, was.what, now.toString()], { timeout: 20000 }).then(() => true, () => false);
+        // Asked again and again from here: between two videos YouTube's player throws errors for a moment, that is not a "no".
+        const t0 = Date.now(); let ok = false, last = '';
+        while (!ok && Date.now() - t0 < 15000) {
+          const n = await p.evaluate(now).catch(e => { last = String(e).split('\n')[0].slice(0, 90); return null; });
+          ok = !!n && (want === 'change' ? n.what.split(' ')[0] !== was.what.split(' ')[0] || (k === 'live' && n.what !== was.what) : want === 'pause' ? n.paused === true : n.paused === false);
+          if (!ok) await p.waitForTimeout(200);
+        }
+        const took = ((Date.now() - t0) / 1000).toFixed(1) + 's' + (last ? ' (error on the way: ' + last + ')' : '');
         await p.waitForTimeout(1500);
         was = await p.evaluate(now); if (!ok) bad++;
-        out.push('  ' + (ok ? 'PASS ' : 'FAIL ') + s + ' -> ' + JSON.stringify(was));
+        out.push('  ' + (ok ? 'PASS ' : 'FAIL ') + s + ' in ' + took + ' -> ' + JSON.stringify(was));
       }
     } catch (e) { bad++; out.push('  FAIL ' + String(e).slice(0, 200)); }
     console.log(P.name + '\n' + out.join('\n'));
