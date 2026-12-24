@@ -60,7 +60,9 @@ const OUT = path.join(os.tmpdir(), 'et-tube-look'); fs.mkdirSync(OUT, { recursiv
     await p.goBack(); await p.waitForTimeout(500);
     const after = await p.evaluate(() => document.body.classList.contains('playing'));
     console.log('channels page', name, 'channels=' + all, 'pills=' + pills, '"' + pillText + '" shows ' + filtered, 'back to ' + back, '| touched "' + first + '":', JSON.stringify(st), 'after back playing=' + after, bad.join(' | ') || 'clean');
-    if (all !== 31) fail('channels shown: ' + all);
+    // As many plates as the list itself holds (the number was written here once, and the list has grown since).
+    const listed = await p.evaluate(() => (typeof ALL !== 'undefined' ? ALL.length : -1));
+    if (all !== listed || all < 30) fail('channels shown: ' + all + ' of ' + listed);
     if (!(filtered > 0 && filtered < all) || back !== all) fail('filter pills do not filter');
     if (!st.playing || st.stage !== 'block') fail('a touch on a channel did not open the player');
     if (after) fail('back did not close the player');
