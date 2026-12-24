@@ -96,10 +96,13 @@ document.addEventListener('fullscreenchange', function () { if (!document.fullsc
 document.getElementById('catch').addEventListener('click', function () { goFull(); showBar(); });
 fit.addEventListener('click', function () { setFit(FITS[(FITS.indexOf(mode) + 1) % 3]); goFull(); showBar(); });
 
-function stop() {
+function quietLocal() {
   clearInterval(guard); guard = null;
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
   if (node) { try { node.pause && node.pause(); } catch (e) {} node.remove(); node = null; }
+}
+function stop() {
+  quietLocal();
   msg.textContent = ''; current = -1;
   try { if (window.ETJ && ETJ.meta) ETJ.meta(JSON.stringify({ t: '' })); } catch (x) {}
   document.body.classList.remove('playing');
@@ -119,6 +122,8 @@ function play(c) {
   // The channel's name and logo, for the car's own music card and the phone's notification.
   try { if (window.ETJ && ETJ.meta) ETJ.meta(JSON.stringify({ t: c.name, a: 'טלוויזיה', p: LOGO[c.name] ? location.origin + '/logo/' + LOGO[c.name] : '', bg: DARK[c.name] ? '#23202a' : '#f7f5f0', d: 0, playing: true })); } catch (x) {}
   showBar();
+  // A television of the house was chosen in the app ("send to the screen"): the channel plays there, not here.
+  if (casting && window.ETJ && ETJ.cast) { toScreen(); return; }
   if (c.kind === 'dm') {
     node = document.createElement('iframe');
     // Dailymotion's own player (the one its site uses).
@@ -272,6 +277,43 @@ FILTERS.forEach(function (f, i) {
 document.getElementById('count').textContent = ALL.length + ' ערוצים, עברית וצרפתית';
 var defFilter = 0; try { defFilter = +localStorage.getItem('pref_filter') || 0; } catch (e) {}
 show(defFilter);
+
+/*
+ * "Send to the screen" (the app's button, on the phone): the channel plays on a television of the house, with the
+ * player that Chromecast has built in. Measured on Elie's television with tools/cast-test, 24.12.2026:
+ *  - nearly every channel is taken as it is;
+ *  - M6 and Crime District need one particular quality of theirs (540 lines): their other qualities start each piece
+ *    in the middle of a picture, and the television's player gives up on them at once;
+ *  - TV5Monde's sound is in a form that player does not know, and the Dailymotion channels only play inside
+ *    Dailymotion's own player: these cannot be sent.
+ * Nothing here touches the channels themselves (channels.js).
+ */
+var CAST_FIX = { 'M6': '?bitrate=3192000&audioId=1&videoId=8', 'Crime District': '?bitrate=3192000&audioId=1&videoId=8' };
+var CAST_NO = { 'TV5Monde': 1 };
+var casting = false;
+// What is on now, for the app. ok: false = a channel that cannot be sent.
+window.etCastInfo = function () {
+  var c = ZAP[current]; if (!c) return null;
+  var ok = c.kind === 'hls' && !CAST_NO[c.name];
+  return { kind: 'hls', ok: ok, name: c.name, src: ok ? c.src + (CAST_FIX[c.name] || '') : '',
+           logo: LOGO[c.name] ? location.origin + '/logo/' + LOGO[c.name] : '' };
+};
+function toScreen() {
+  var info = window.etCastInfo(); if (!info) return;
+  quietLocal();
+  msg.textContent = info.ok ? 'מתנגן על המסך' : 'את הערוץ הזה אי אפשר לשלוח למסך';
+  try { ETJ.cast(JSON.stringify(info)); } catch (e) {}
+}
+// The app says: a television took over (on), or that is over. resume: the owner stopped it himself, so the channel
+// carries on here on the phone. Without it (the television was switched off, or someone else took it) the phone stays
+// silent and goes back to the channels, as the "back" button does: it never starts playing by itself.
+window.etCastMode = function (on, resume) {
+  casting = !!on;
+  var c = ZAP[current]; if (!c) return;
+  if (on) { quietLocal(); msg.textContent = (window.etCastInfo() || {}).ok ? 'מתנגן על המסך' : 'את הערוץ הזה אי אפשר לשלוח למסך'; }
+  else if (resume) play(c);
+  else if (!node) history.back();
+};
 
 // Called by the app when a media button is pressed (steering wheel, headset), and by the buttons above.
 window.etLive = function (cmd) {

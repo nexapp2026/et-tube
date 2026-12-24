@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>E.T Tube test: send to the screen</title>
+<style>
+  body { margin: 0; background: #000; color: #9fb0c8; font: 16px Arial, sans-serif; }
+  video { display: block; width: 100vw; height: 40vw; object-fit: contain; }
+  p { margin: 10px 12px; }
+  button { font: 15px Arial, sans-serif; margin: 6px 0 6px 12px; padding: 10px 14px; }
+</style>
+</head>
+<body>
+<!-- Stands in for a channel in the automatic test of "send to the screen" (tools/cast-phone-test.sh): a small video
+     with sound, which answers the app the way the channels page does. A real channel is not used there because
+     a live channel on the cloud phone's own screen freezes that phone. -->
+<video id="v" src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4" autoplay loop playsinline></video>
+<p id="said">nothing sent yet</p>
+<button id="next">next channel</button>
+<button id="bad">bad channel</button>
+<button id="none">nothing to send</button>
+<button id="some">something to send</button>
+<button id="full">full screen</button>
+<script>
+(function () {
+  var v = document.getElementById('v'), said = document.getElementById('said');
+  var n = 1, bad = false, can = true, casting = false;
+  var tell = function (s) { said.textContent = s; try { if (window.ETJ && ETJ.ev) ETJ.ev('cast page: ' + s); } catch (e) {} };
+  // What is on now, for the app (the same answer as the channels page gives).
+  window.etCastInfo = function () {
+    if (!can) return { kind: 'hls', ok: false, name: 'Test ' + n, src: '', logo: '' };
+    return { kind: 'hls', ok: true, name: 'Test ' + n, src: 'https://et-tube.pages.dev/test-cast-' + (bad ? 'fail' : n) + '.m3u8', logo: '' };
+  };
+  // The app says: a television took over (on), or that is over (resume: the owner stopped it, the phone carries on).
+  window.etCastMode = function (on, resume) {
+    casting = !!on;
+    if (on) { v.pause(); tell('on the television'); return; }
+    tell(resume ? 'back on the phone' : 'over, the phone stays silent');
+    if (resume) v.play();
+  };
+  var open = function () { if (casting && window.ETJ && ETJ.cast) ETJ.cast(JSON.stringify(window.etCastInfo())); };
+  document.getElementById('next').onclick = function () { n++; bad = false; open(); };
+  document.getElementById('bad').onclick = function () { n++; bad = true; open(); };
+  document.getElementById('none').onclick = function () { can = false; };
+  document.getElementById('some').onclick = function () { can = true; };
+  document.getElementById('full').onclick = function () { v.requestFullscreen(); };
+})();
+</script>
+</body>
+</html>
