@@ -431,7 +431,7 @@ function playPurStream(psId, name) {
       v.controls = true; v.autoplay = true; v.playsInline = true;
       v.style.cssText = 'width:100%;height:100%;background:#000';
       var source = document.createElement('source');
-      source.src = data.mp4;
+      source.src = '/vod?mp4=' + encodeURIComponent(data.mp4);
       source.type = 'video/mp4';
       v.appendChild(source);
       screenBox.appendChild(v);

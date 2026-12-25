@@ -23,7 +23,9 @@ export async function onRequestGet({ request }) {
   var genre = url.searchParams.get('genre') || '';
   var page = url.searchParams.get('page') || '1';
   var seasons = url.searchParams.get('seasons');
+  var mp4url = url.searchParams.get('mp4');
   try {
+    if (mp4url) return streamMp4(mp4url, request);
     if (browse !== null) return cors(await browseMovies(genre, page));
     if (q) return cors(await search(q));
     if (ep) return cors(await getEmbed(ep));
@@ -249,6 +251,23 @@ async function getStreamPS(id) {
   var src = json.data.items.sources[0];
   var mp4 = await resolveUrl(src.stream_url);
   return { mp4: mp4, format: src.format || 'mp4' };
+}
+
+async function streamMp4(videoUrl, request) {
+  var h = { 'User-Agent': UA, Referer: 'https://purstream.now/' };
+  var range = request.headers.get('Range');
+  if (range) h['Range'] = range;
+  var res = await fetch(videoUrl, { headers: h });
+  var rh = {
+    'Content-Type': 'video/mp4',
+    'Accept-Ranges': 'bytes',
+    'Access-Control-Allow-Origin': '*',
+  };
+  var cl = res.headers.get('Content-Length');
+  if (cl) rh['Content-Length'] = cl;
+  var cr = res.headers.get('Content-Range');
+  if (cr) rh['Content-Range'] = cr;
+  return new Response(res.body, { status: res.status, headers: rh });
 }
 
 // --- Coflix episodes & seasons ---
