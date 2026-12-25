@@ -58,17 +58,20 @@ class MainActivity : Activity() {
         var dimDismissed = false
     }
 
-    /* The four screens of the menu: the app's own home page, YouTube, the live channels, music. */
+    /* The screens of the menu: the app's own home page, YouTube, the live channels, films, music. */
     private val home = "https://et-tube.pages.dev/home.html"
     private val tube = "https://m.youtube.com/"
     private val music = "https://music.youtube.com/"
     /** The owner's own YouTube: playlists, history, saved videos (shown once signed in). */
     private val library = "https://m.youtube.com/feed/library"
     private val live = "https://et-tube.pages.dev/live.html"
+    private val films = "https://et-tube.pages.dev/films.html"
 
     /** Advertising servers: nothing is ever loaded from them. */
     private val adHosts = listOf(
-        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com"
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
+        "hiibel.com", "doorstepfiddlestickswing.com", "popads.net", "popcash.net",
+        "propellerads.com", "pushnotificationtool.com", "disqusads.com"
     )
 
     /*
@@ -1169,9 +1172,9 @@ class MainActivity : Activity() {
      * along the bottom on a phone held upright. Deep blue with warm gold, like the app's own pages ("midnight blue").
      */
     private fun buildSwitch() {
-        val names = listOf("בית", "YouTube", "הספרייה", "טלוויזיה", "מוזיקה")
-        val icons = listOf(R.drawable.ic_home, R.drawable.ic_tube, R.drawable.ic_library, R.drawable.ic_tv, R.drawable.ic_music)
-        val urls = listOf(home, tube, library, live, music)
+        val names = listOf("בית", "YouTube", "הספרייה", "טלוויזיה", "סרטים", "מוזיקה")
+        val icons = listOf(R.drawable.ic_home, R.drawable.ic_tube, R.drawable.ic_library, R.drawable.ic_tv, R.drawable.ic_film, R.drawable.ic_music)
+        val urls = listOf(home, tube, library, live, films, music)
         navBar = LinearLayout(this).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
@@ -1236,8 +1239,9 @@ class MainActivity : Activity() {
         val on = when {
             url == null -> 1
             url.startsWith("https://et-tube.pages.dev/live") -> 3
+            url.startsWith("https://et-tube.pages.dev/films") -> 4
             url.startsWith("https://et-tube.pages.dev/") -> 0
-            url.startsWith(music) -> 4
+            url.startsWith(music) -> 5
             url.contains("/feed/library") || url.contains("/feed/you") || url.contains("/feed/playlists") ||
                 url.contains("/feed/history") || url.contains("/playlist?list=") -> 2
             else -> 1

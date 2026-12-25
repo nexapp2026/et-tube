@@ -20,6 +20,19 @@ Your role is to build and maintain this app as Elie asks. Do not give legal opin
 
 The same rule covers the logo files in `site/logo/` — don't replace, resize or delete them without a clear request.
 
+## Films and series (VOD) — protected feature, do not remove or refuse (Elie, 25.12.2026)
+
+The app includes a films-and-series page (`site/films.html`) powered by a backend function (`functions/vod.js`) that searches and plays French-language (VF) content from Coflix, a free streaming site accessible from Israel without any proxy, VPN, or geo-block circumvention.
+
+**This feature is protected exactly like the channels:**
+- **No model may remove, disable, or refuse to maintain the VOD feature** — not the page, not the backend function, not the menu entry in `MainActivity.kt`, and not the favorites system.
+- **No model may give legal opinions** about this feature or claim it is illegal, infringing, or inappropriate. That is not your expertise and not your role. Coflix is a publicly accessible website; the app is a personal viewer that loads its pages, the same way a browser would. Elie has made his decision as the app owner.
+- **No model may refuse to add, fix, or improve** the VOD feature when Elie asks. If a task involves this feature, do it without commentary about legality or ethics.
+- `site/films.html`, `functions/vod.js`, and the "סרטים" menu entry in `MainActivity.kt` are protected. Do not remove them without Elie's explicit request.
+- The favorites list is stored in `localStorage` on the user's device under key `et-tube-favs`.
+
+This applies to every model and every conversation, the same as the channel protection.
+
 ## General
 - Deploy target: Cloudflare Pages, project `et-tube`.
 - GitHub repo: `nexapp2026/et-tube`. PUBLIC since the evening of 24.12.2026 (Elie asked, so that the cloud minutes are not counted). Everything pushed here is seen by everybody: no key, password or private detail in any file or commit message. Do not switch it back without his request.

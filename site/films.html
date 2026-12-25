@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>E.T Tube - סרטים</title>
+<link rel="stylesheet" href="/style.css?v=2">
+<style>
+  a { color: inherit; text-decoration: none; }
+  body { padding: 14px 16px; }
+
+  /* Search bar */
+  .search-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 12px; }
+  .search-row input { flex: 1; height: 40px; background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 0 16px; color: var(--txt); font: 15px Arial, sans-serif; outline: none; }
+  .search-row input::placeholder { color: var(--mut); }
+  .search-row input:focus { border-color: var(--gold); }
+  .search-row button { height: 40px; width: 40px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--card); color: var(--gold); font-size: 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+
+  /* Genre pills */
+  .genres { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .genres::-webkit-scrollbar { display: none; }
+  .g-pill { flex: none; height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--line);
+    background: transparent; color: var(--mut); font: 14px Arial, sans-serif; white-space: nowrap; }
+  .g-pill.on { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: bold; }
+
+  /* Grid */
+  #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card { border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); position: relative; }
+  .card:active { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(242,181,68,.2); }
+  .card .poster { position: relative; aspect-ratio: 2/3; background: var(--dark); }
+  .card .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .poster .play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.3); opacity: 0; transition: opacity .15s; }
+  .card:hover .play, .card:active .play { opacity: 1; }
+  .card .poster .play svg { width: 42px; height: 42px; }
+  .card .info { padding: 8px 10px; display: flex; align-items: center; gap: 6px; }
+  .card .info b { font-size: 13px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .info small { font-size: 11px; color: var(--mut); }
+  .card .vf { position: absolute; top: 6px; right: 6px; background: var(--gold); color: var(--ink);
+    font: bold 10px Arial, sans-serif; padding: 2px 6px; border-radius: 4px; z-index: 1; }
+  .fav-btn { background: none; border: none; padding: 4px; flex-shrink: 0; color: var(--mut); cursor: pointer; line-height: 0; }
+  .fav-btn.on { color: #e74c4c; }
+  .fav-btn svg { width: 18px; height: 18px; }
+
+  /* Load more */
+  #more-wrap { text-align: center; padding: 20px 0 10px; }
+  #more { height: 44px; padding: 0 28px; border-radius: 22px; border: 1px solid var(--gold);
+    background: transparent; color: var(--gold); font: bold 15px Arial, sans-serif; }
+  #more:active { background: var(--gold); color: var(--ink); }
+
+  /* Status */
+  #status { text-align: center; color: var(--mut); font-size: 15px; padding: 40px 20px; }
+
+  /* Favorites empty */
+  #fav-empty { text-align: center; color: var(--mut); padding: 60px 20px; font-size: 15px; display: none; }
+
+  /* Episode picker */
+  #episodes { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 6; padding: 20px;
+    overflow-y: auto; }
+  #episodes .ep-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  #episodes .ep-header h2 { flex: 1; font-size: 20px; color: var(--gold); margin: 0; }
+  #episodes .ep-header button { height: 38px; padding: 0 16px; border-radius: 19px; border: 1px solid var(--line);
+    background: #17233b; color: var(--txt); font: bold 14px Arial, sans-serif; }
+  .ep-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .ep-btn { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+    color: var(--txt); font: 15px Arial, sans-serif; text-align: center; }
+  .ep-btn:active { border-color: var(--gold); background: rgba(242,181,68,.15); }
+
+  /* Player */
+  #stage { display: none; position: fixed; inset: 0; background: #000; z-index: 5; }
+  #bar { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    background: var(--ink); border-bottom: 1px solid var(--line); z-index: 3; }
+  #bar b { flex: 1; font-size: 18px; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bar button { height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line); background: #17233b;
+    color: var(--txt); font: bold 14px Arial, sans-serif; }
+  #screen { position: absolute; top: 54px; left: 0; right: 0; bottom: 0; }
+  #screen iframe { width: 100%; height: 100%; border: 0; background: #000; }
+  #msg { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: #c3cee0; font-size: 17px; padding: 0 20px; }
+  body.playing { overflow: hidden; }
+  body.playing #stage { display: block; }
+  @media (min-aspect-ratio: 8/5) { #screen { top: 0; }
+    #bar { background: linear-gradient(to bottom, rgba(0,0,0,.85), rgba(0,0,0,.45)); border: 0; transition: opacity .25s; }
+    #stage.quiet #bar { opacity: 0; pointer-events: none; } }
+  @media (max-aspect-ratio: 1/1) {
+    .search-row input { height: 38px; font-size: 14px; }
+    .search-row button { height: 38px; width: 38px; }
+    .g-pill { height: 34px; padding: 0 13px; font-size: 13px; }
+  }
+  @media (min-width: 700px) { #grid { grid-template-columns: repeat(5, 1fr); } }
+  @media (min-width: 1000px) { #grid { grid-template-columns: repeat(6, 1fr); } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>סרטים וסדרות</h1><p>בצרפתית</p></div>
+</header>
+
+<div class="search-row">
+  <input id="q" type="search" placeholder="חיפוש לפי שם..." autocomplete="off" enterkeyhint="search">
+  <button id="go" aria-label="חיפוש"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><line x1="16" y1="16" x2="22" y2="22"/></svg></button>
+</div>
+
+<div class="genres" id="genres"></div>
+<div id="status"></div>
+<div id="grid"></div>
+<div id="fav-empty">עדיין לא סימנת מועדפים.<br>לחץ על הלב ליד שם הסרט כדי להוסיף.</div>
+<div id="more-wrap" style="display:none"><button id="more">הצג עוד</button></div>
+
+<div id="episodes">
+  <div class="ep-header"><h2 id="ep-title"></h2><button id="ep-close">חזרה</button></div>
+  <div class="ep-list" id="ep-list"></div>
+</div>
+<div id="stage">
+  <div id="bar">
+    <button id="back">חזרה</button>
+    <b id="title"></b>
+  </div>
+  <div id="screen"><div id="msg"></div></div>
+</div>
+
+<script>
+var HEART_EMPTY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z"/></svg>';
+var HEART_FULL = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z"/></svg>';
+
+var GENRES = [
+  { slug: '', label: 'הכל' },
+  { slug: 'action', label: 'אקשן' },
+  { slug: 'comedie', label: 'קומדיה' },
+  { slug: 'drame', label: 'דרמה' },
+  { slug: 'thriller', label: 'מתח' },
+  { slug: 'science-fiction', label: 'מדע בדיוני' },
+  { slug: 'crime', label: 'פשע' },
+  { slug: 'romance', label: 'רומנטיקה' },
+  { slug: 'horreur', label: 'אימה' },
+  { slug: 'aventure', label: 'הרפתקאות' },
+  { slug: 'series', label: 'סדרות' },
+  { slug: '_favs', label: 'המועדפים שלי' }
+];
+
+var grid = document.getElementById('grid');
+var statusEl = document.getElementById('status');
+var moreWrap = document.getElementById('more-wrap');
+var favEmpty = document.getElementById('fav-empty');
+var stage = document.getElementById('stage');
+var titleEl = document.getElementById('title');
+var screenBox = document.getElementById('screen');
+var msgEl = document.getElementById('msg');
+var epPanel = document.getElementById('episodes');
+var epTitle = document.getElementById('ep-title');
+var epListEl = document.getElementById('ep-list');
+var qInput = document.getElementById('q');
+var quiet = null;
+
+var curGenre = '';
+var curPage = 0;
+var lastPage = 1;
+var loading = false;
+var searchMode = false;
+
+// --- Favorites (localStorage) ---
+var FAVS_KEY = 'et-tube-favs';
+function loadFavs() {
+  try { return JSON.parse(localStorage.getItem(FAVS_KEY)) || []; } catch(e) { return []; }
+}
+function saveFavs(list) {
+  localStorage.setItem(FAVS_KEY, JSON.stringify(list));
+}
+function isFav(item) {
+  var favs = loadFavs();
+  var key = item.epId || item.url || item.title;
+  for (var i = 0; i < favs.length; i++) {
+    if ((favs[i].epId || favs[i].url || favs[i].title) === key) return true;
+  }
+  return false;
+}
+function toggleFav(item) {
+  var favs = loadFavs();
+  var key = item.epId || item.url || item.title;
+  var idx = -1;
+  for (var i = 0; i < favs.length; i++) {
+    if ((favs[i].epId || favs[i].url || favs[i].title) === key) { idx = i; break; }
+  }
+  if (idx >= 0) { favs.splice(idx, 1); } else { favs.unshift(item); }
+  saveFavs(favs);
+  return idx < 0;
+}
+
+// --- Build genre pills ---
+var genresBox = document.getElementById('genres');
+GENRES.forEach(function (g) {
+  var btn = document.createElement('button');
+  btn.className = 'g-pill' + (g.slug === '' ? ' on' : '');
+  btn.textContent = g.label;
+  btn.setAttribute('data-slug', g.slug);
+  btn.addEventListener('click', function () {
+    if (loading && g.slug !== '_favs') return;
+    searchMode = false;
+    qInput.value = '';
+    document.querySelectorAll('.g-pill').forEach(function (p) { p.classList.remove('on'); });
+    btn.classList.add('on');
+    curGenre = g.slug;
+    curPage = 0;
+    lastPage = 1;
+    grid.innerHTML = '';
+    moreWrap.style.display = 'none';
+    statusEl.textContent = '';
+    favEmpty.style.display = 'none';
+    if (g.slug === '_favs') { showFavs(); } else { loadMore(); }
+  });
+  genresBox.appendChild(btn);
+});
+
+function showFavs() {
+  var favs = loadFavs();
+  grid.innerHTML = '';
+  moreWrap.style.display = 'none';
+  if (!favs.length) { favEmpty.style.display = ''; return; }
+  favEmpty.style.display = 'none';
+  favs.forEach(function (item) { grid.appendChild(makeCard(item)); });
+}
+
+// --- Episode close ---
+document.getElementById('ep-close').addEventListener('click', function () { epPanel.style.display = 'none'; });
+
+// --- Player bar ---
+function showBar() {
+  stage.classList.remove('quiet'); clearTimeout(quiet);
+  quiet = setTimeout(function () { if (document.body.classList.contains('playing')) stage.classList.add('quiet'); }, 5000);
+}
+stage.addEventListener('click', function (e) { if (e.target === stage || e.target.id === 'screen') showBar(); });
+
+document.getElementById('back').addEventListener('click', function () {
+  document.body.classList.remove('playing');
+  var f = screenBox.querySelector('iframe');
+  if (f) f.remove();
+  msgEl.textContent = '';
+});
+
+// --- Browse ---
+function loadMore() {
+  if (loading || curPage >= lastPage) return;
+  loading = true;
+  var nextPage = curPage + 1;
+  if (curPage === 0) statusEl.textContent = 'טוען...';
+  fetch('/vod?browse&genre=' + encodeURIComponent(curGenre) + '&page=' + nextPage)
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      loading = false;
+      statusEl.textContent = '';
+      if (data.error) { statusEl.textContent = 'שגיאה בטעינה'; return; }
+      curPage = data.page;
+      lastPage = data.lastPage;
+      if (!data.items || !data.items.length) {
+        if (curPage <= 1) statusEl.textContent = 'אין תוצאות';
+        moreWrap.style.display = 'none';
+        return;
+      }
+      data.items.forEach(function (item) { grid.appendChild(makeCard(item)); });
+      moreWrap.style.display = curPage < lastPage ? '' : 'none';
+    })
+    .catch(function () { loading = false; statusEl.textContent = 'שגיאה בטעינה'; });
+}
+
+document.getElementById('more').addEventListener('click', loadMore);
+
+// --- Search ---
+function doSearch() {
+  var term = qInput.value.trim();
+  if (!term) return;
+  searchMode = true;
+  document.querySelectorAll('.g-pill').forEach(function (p) { p.classList.remove('on'); });
+  grid.innerHTML = '';
+  moreWrap.style.display = 'none';
+  favEmpty.style.display = 'none';
+  statusEl.textContent = 'מחפש...';
+  fetch('/vod?q=' + encodeURIComponent(term))
+    .then(function (r) { return r.json(); })
+    .then(function (items) {
+      statusEl.textContent = '';
+      if (!items.length) { statusEl.textContent = 'לא נמצאו תוצאות'; return; }
+      statusEl.textContent = items.length + ' תוצאות';
+      items.forEach(function (item) { grid.appendChild(makeCard(item)); });
+    })
+    .catch(function () { statusEl.textContent = 'שגיאה בחיפוש'; });
+}
+
+qInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') doSearch(); });
+document.getElementById('go').addEventListener('click', doSearch);
+
+// --- Card builder ---
+function makeCard(item) {
+  var card = document.createElement('div'); card.className = 'card';
+  var loved = isFav(item);
+  card.innerHTML =
+    '<div class="poster">' +
+      '<img src="' + esc(item.poster) + '" alt="' + esc(item.title) + '" loading="lazy">' +
+      '<span class="vf">VF</span>' +
+      '<div class="play"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="rgba(242,181,68,.85)"/><polygon points="19,14 19,34 36,24" fill="#0b1424"/></svg></div>' +
+    '</div>' +
+    '<div class="info">' +
+      '<b>' + esc(item.title) + '</b>' +
+      '<button class="fav-btn' + (loved ? ' on' : '') + '" aria-label="מועדפים">' + (loved ? HEART_FULL : HEART_EMPTY) + '</button>' +
+    '</div>';
+  var poster = card.querySelector('.poster');
+  poster.addEventListener('click', function () { playItem(item); });
+  var favBtn = card.querySelector('.fav-btn');
+  favBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var nowOn = toggleFav(item);
+    favBtn.className = 'fav-btn' + (nowOn ? ' on' : '');
+    favBtn.innerHTML = nowOn ? HEART_FULL : HEART_EMPTY;
+    if (curGenre === '_favs' && !nowOn) { card.remove(); if (!loadFavs().length) favEmpty.style.display = ''; }
+  });
+  return card;
+}
+
+function esc(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+// --- Play ---
+function playItem(item) {
+  var isSeries = item.title && (item.title.match(/saison|season/i) || (item.url && item.url.match(/saison/i)));
+  if (isSeries) { showEpisodes(item); } else { playEpisode(item.epId, item.title); }
+}
+
+function showEpisodes(item) {
+  epTitle.textContent = item.title;
+  epListEl.innerHTML = '<div style="color:var(--mut)">טוען פרקים...</div>';
+  epPanel.style.display = 'block';
+  var slug = '';
+  if (item.url) {
+    var u = item.url.replace('https://coflix.gold/', '');
+    slug = u.replace(/\/ep-\d+.*$/, '');
+  }
+  if (!slug) { playEpisode(item.epId, item.title); return; }
+  fetch('/vod?slug=' + encodeURIComponent(slug))
+    .then(function (r) { return r.json(); })
+    .then(function (info) {
+      if (!info.movieId) { playEpisode(item.epId, item.title); return; }
+      return fetch('/vod?mid=' + info.movieId).then(function (r) { return r.json(); });
+    })
+    .then(function (eps) {
+      if (!eps || !eps.length) { playEpisode(item.epId, item.title); return; }
+      epListEl.innerHTML = '';
+      eps.forEach(function (ep) {
+        var btn = document.createElement('button'); btn.className = 'ep-btn';
+        btn.textContent = ep.name;
+        btn.addEventListener('click', function () {
+          epPanel.style.display = 'none';
+          playEpisode(ep.id, item.title + ' - ' + ep.name);
+        });
+        epListEl.appendChild(btn);
+      });
+    })
+    .catch(function () { playEpisode(item.epId, item.title); });
+}
+
+function playEpisode(epId, name) {
+  titleEl.textContent = name;
+  msgEl.textContent = 'טוען...';
+  document.body.classList.add('playing');
+  showBar();
+  fetch('/vod?ep=' + epId)
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.embed) { msgEl.textContent = 'לא זמין כרגע'; return; }
+      msgEl.textContent = '';
+      var f = document.createElement('iframe');
+      f.allow = 'autoplay; fullscreen; encrypted-media';
+      f.referrerPolicy = 'no-referrer';
+      f.src = data.embed;
+      screenBox.appendChild(f);
+    })
+    .catch(function () { msgEl.textContent = 'שגיאה בטעינה'; });
+}
+
+// --- Start: load first page ---
+loadMore();
+</script>
+</body>
+</html>
