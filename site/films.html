@@ -39,6 +39,8 @@
   .card .info { padding: 8px 10px; display: flex; align-items: flex-start; gap: 6px; }
   .card .info b { font-size: 13px; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
   .card .info small { font-size: 11px; color: var(--mut); }
+  .card .year { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,.7); color: #fff;
+    font: bold 10px Arial, sans-serif; padding: 2px 6px; border-radius: 4px; z-index: 1; }
   .card .vf { position: absolute; top: 6px; right: 6px; background: var(--gold); color: var(--ink);
     font: bold 10px Arial, sans-serif; padding: 2px 6px; border-radius: 4px; z-index: 1; }
   .fav-btn { background: none; border: none; padding: 4px; flex-shrink: 0; color: var(--mut); cursor: pointer; line-height: 0; }
@@ -301,10 +303,12 @@ document.getElementById('go').addEventListener('click', doSearch);
 function makeCard(item) {
   var card = document.createElement('div'); card.className = 'card';
   var loved = isFav(item);
+  var yearTag = item.year ? '<span class="year">' + esc(item.year) + '</span>' : '';
   card.innerHTML =
     '<div class="poster">' +
       '<img src="' + esc(item.poster) + '" alt="' + esc(item.title) + '" loading="lazy">' +
       '<span class="vf">VF</span>' +
+      yearTag +
       '<div class="play"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="rgba(242,181,68,.85)"/><polygon points="19,14 19,34 36,24" fill="#0b1424"/></svg></div>' +
     '</div>' +
     '<div class="info">' +
@@ -350,7 +354,9 @@ function seriesBaseName(title) {
 
 function playItem(item) {
   var isSeries = item.isSeries || (item.title && (item.title.match(/saison|season/i) || (item.url && item.url.match(/saison/i))));
-  if (isSeries) { showSeasons(item); } else { playEpisode(item.epId, item.title); }
+  if (isSeries) { showSeasons(item); }
+  else if (item.src === 'p' && item.psId) { playPurStream(item.psId, item.title); }
+  else { playEpisode(item.epId, item.title); }
 }
 
 function showSeasons(item) {
@@ -409,6 +415,26 @@ function showEpisodes(item) {
     slug = u.replace(/\/ep-\d+.*$/, '');
   }
   showEpisodesForSlug(slug, item.title, item.epId);
+}
+
+function playPurStream(psId, name) {
+  titleEl.textContent = name;
+  msgEl.textContent = 'טוען...';
+  document.body.classList.add('playing');
+  showBar();
+  fetch('/vod?ps=' + psId)
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.mp4) { msgEl.textContent = 'לא זמין כרגע'; return; }
+      msgEl.textContent = '';
+      var v = document.createElement('video');
+      v.controls = true; v.autoplay = true; v.playsInline = true;
+      v.style.cssText = 'width:100%;height:100%;background:#000';
+      v.src = data.mp4;
+      screenBox.appendChild(v);
+      v.play().catch(function(){});
+    })
+    .catch(function () { msgEl.textContent = 'שגיאה בטעינה'; });
 }
 
 function playEpisode(epId, name) {
