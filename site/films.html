@@ -36,8 +36,8 @@
     background: rgba(0,0,0,.3); opacity: 0; transition: opacity .15s; }
   .card:hover .play, .card:active .play { opacity: 1; }
   .card .poster .play svg { width: 42px; height: 42px; }
-  .card .info { padding: 8px 10px; display: flex; align-items: center; gap: 6px; }
-  .card .info b { font-size: 13px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .info { padding: 8px 10px; display: flex; align-items: flex-start; gap: 6px; }
+  .card .info b { font-size: 13px; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
   .card .info small { font-size: 11px; color: var(--mut); }
   .card .vf { position: absolute; top: 6px; right: 6px; background: var(--gold); color: var(--ink);
     font: bold 10px Arial, sans-serif; padding: 2px 6px; border-radius: 4px; z-index: 1; }
@@ -78,6 +78,7 @@
     color: var(--txt); font: bold 14px Arial, sans-serif; }
   #screen { position: absolute; top: 54px; left: 0; right: 0; bottom: 0; }
   #screen iframe { width: 100%; height: 100%; border: 0; background: #000; }
+  #screen video { width: 100%; height: 100%; background: #000; }
   #msg { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: #c3cee0; font-size: 17px; padding: 0 20px; }
   body.playing { overflow: hidden; }
   body.playing #stage { display: block; }
@@ -121,6 +122,7 @@
   <div id="screen"><div id="msg"></div></div>
 </div>
 
+<script src="/hls.min.js"></script>
 <script>
 var HEART_EMPTY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z"/></svg>';
 var HEART_FULL = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 000-7.78z"/></svg>';
@@ -232,8 +234,12 @@ function showBar() {
 }
 stage.addEventListener('click', function (e) { if (e.target === stage || e.target.id === 'screen') showBar(); });
 
+var hlsPlayer = null;
 document.getElementById('back').addEventListener('click', function () {
   document.body.classList.remove('playing');
+  if (hlsPlayer) { hlsPlayer.destroy(); hlsPlayer = null; }
+  var v = screenBox.querySelector('video');
+  if (v) v.remove();
   var f = screenBox.querySelector('iframe');
   if (f) f.remove();
   msgEl.textContent = '';
@@ -258,7 +264,8 @@ function loadMore() {
         moreWrap.style.display = 'none';
         return;
       }
-      data.items.forEach(function (item) { grid.appendChild(makeCard(item)); });
+      var grouped = groupSeries(data.items);
+      grouped.forEach(function (item) { grid.appendChild(makeCard(item)); });
       moreWrap.style.display = curPage < lastPage ? '' : 'none';
     })
     .catch(function () { loading = false; statusEl.textContent = 'שגיאה בטעינה'; });
@@ -319,42 +326,89 @@ function makeCard(item) {
 
 function esc(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-// --- Play ---
-function playItem(item) {
-  var isSeries = item.title && (item.title.match(/saison|season/i) || (item.url && item.url.match(/saison/i)));
-  if (isSeries) { showEpisodes(item); } else { playEpisode(item.epId, item.title); }
+function groupSeries(items) {
+  var seen = {};
+  var out = [];
+  for (var i = 0; i < items.length; i++) {
+    var item = items[i];
+    var base = seriesBaseName(item.title);
+    if (base !== item.title && seen[base]) continue;
+    if (base !== item.title) {
+      seen[base] = true;
+      out.push({ title: base, poster: item.poster, epId: item.epId, url: item.url, isSeries: true });
+    } else {
+      out.push(item);
+    }
+  }
+  return out;
 }
 
-function showEpisodes(item) {
-  epTitle.textContent = item.title;
-  epListEl.innerHTML = '<div style="color:var(--mut)">טוען פרקים...</div>';
+// --- Play ---
+function seriesBaseName(title) {
+  return (title || '').replace(/\s*-?\s*[Ss]aison\s*\d+.*$/, '').trim();
+}
+
+function playItem(item) {
+  var isSeries = item.isSeries || (item.title && (item.title.match(/saison|season/i) || (item.url && item.url.match(/saison/i))));
+  if (isSeries) { showSeasons(item); } else { playEpisode(item.epId, item.title); }
+}
+
+function showSeasons(item) {
+  var base = seriesBaseName(item.title);
+  epTitle.textContent = base;
+  epListEl.innerHTML = '<div style="color:var(--mut)">טוען עונות...</div>';
   epPanel.style.display = 'block';
-  var slug = '';
-  if (item.url) {
-    var u = item.url.replace('https://coflix.gold/', '');
-    slug = u.replace(/\/ep-\d+.*$/, '');
-  }
-  if (!slug) { playEpisode(item.epId, item.title); return; }
+  fetch('/vod?seasons=' + encodeURIComponent(base))
+    .then(function (r) { return r.json(); })
+    .then(function (seasons) {
+      if (!seasons || !seasons.length) { showEpisodes(item); return; }
+      if (seasons.length === 1) { showEpisodesForSlug(seasons[0].slug, base + ' - ' + seasons[0].title, seasons[0].epId); return; }
+      epListEl.innerHTML = '';
+      seasons.forEach(function (s) {
+        var btn = document.createElement('button'); btn.className = 'ep-btn';
+        btn.textContent = s.title;
+        btn.addEventListener('click', function () {
+          showEpisodesForSlug(s.slug, base + ' - ' + s.title, s.epId);
+        });
+        epListEl.appendChild(btn);
+      });
+    })
+    .catch(function () { showEpisodes(item); });
+}
+
+function showEpisodesForSlug(slug, title, fallbackEpId) {
+  epTitle.textContent = title;
+  epListEl.innerHTML = '<div style="color:var(--mut)">טוען פרקים...</div>';
+  if (!slug) { playEpisode(fallbackEpId, title); return; }
   fetch('/vod?slug=' + encodeURIComponent(slug))
     .then(function (r) { return r.json(); })
     .then(function (info) {
-      if (!info.movieId) { playEpisode(item.epId, item.title); return; }
+      if (!info.movieId) { playEpisode(fallbackEpId, title); return; }
       return fetch('/vod?mid=' + info.movieId).then(function (r) { return r.json(); });
     })
     .then(function (eps) {
-      if (!eps || !eps.length) { playEpisode(item.epId, item.title); return; }
+      if (!eps || !eps.length) { playEpisode(fallbackEpId, title); return; }
       epListEl.innerHTML = '';
       eps.forEach(function (ep) {
         var btn = document.createElement('button'); btn.className = 'ep-btn';
         btn.textContent = ep.name;
         btn.addEventListener('click', function () {
           epPanel.style.display = 'none';
-          playEpisode(ep.id, item.title + ' - ' + ep.name);
+          playEpisode(ep.id, title + ' - ' + ep.name);
         });
         epListEl.appendChild(btn);
       });
     })
-    .catch(function () { playEpisode(item.epId, item.title); });
+    .catch(function () { playEpisode(fallbackEpId, title); });
+}
+
+function showEpisodes(item) {
+  var slug = '';
+  if (item.url) {
+    var u = item.url.replace('https://coflix.gold/', '');
+    slug = u.replace(/\/ep-\d+.*$/, '');
+  }
+  showEpisodesForSlug(slug, item.title, item.epId);
 }
 
 function playEpisode(epId, name) {
@@ -365,15 +419,41 @@ function playEpisode(epId, name) {
   fetch('/vod?ep=' + epId)
     .then(function (r) { return r.json(); })
     .then(function (data) {
-      if (!data.embed) { msgEl.textContent = 'לא זמין כרגע'; return; }
+      if (!data.hls && !data.embed) { msgEl.textContent = 'לא זמין כרגע'; return; }
       msgEl.textContent = '';
-      var f = document.createElement('iframe');
-      f.allow = 'autoplay; fullscreen; encrypted-media';
-      f.referrerPolicy = 'no-referrer';
-      f.src = data.embed;
-      screenBox.appendChild(f);
+      if (data.hls && typeof Hls !== 'undefined') {
+        playHls(data.hls);
+      } else if (data.embed) {
+        var f = document.createElement('iframe');
+        f.allow = 'autoplay; fullscreen; encrypted-media';
+        f.referrerPolicy = 'no-referrer';
+        f.src = data.embed;
+        screenBox.appendChild(f);
+      }
     })
     .catch(function () { msgEl.textContent = 'שגיאה בטעינה'; });
+}
+
+function playHls(url) {
+  var v = document.createElement('video');
+  v.controls = true;
+  v.autoplay = true;
+  v.playsInline = true;
+  v.style.cssText = 'width:100%;height:100%;background:#000';
+  screenBox.appendChild(v);
+  if (v.canPlayType('application/vnd.apple.mpegurl')) {
+    v.src = url;
+    v.play().catch(function(){});
+  } else if (Hls.isSupported()) {
+    if (hlsPlayer) hlsPlayer.destroy();
+    hlsPlayer = new Hls({ startLevel: -1, capLevelToPlayerSize: true });
+    hlsPlayer.loadSource(url);
+    hlsPlayer.attachMedia(v);
+    hlsPlayer.on(Hls.Events.MANIFEST_PARSED, function () { v.play().catch(function(){}); });
+    hlsPlayer.on(Hls.Events.ERROR, function (ev, d) {
+      if (d.fatal) { msgEl.textContent = 'שגיאה בהפעלה'; }
+    });
+  }
 }
 
 // --- Start: load first page ---

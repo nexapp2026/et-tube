@@ -21,12 +21,14 @@ export async function onRequestGet({ request }) {
   const genre = url.searchParams.get('genre') || '';
   const page = url.searchParams.get('page') || '1';
   try {
+    var seasons = url.searchParams.get('seasons');
     if (browse !== null) return cors(await browseMovies(genre, page));
     if (q) return cors(await search(q));
     if (ep) return cors(await getEmbed(ep));
     if (mid) return cors(await listEpisodes(mid));
     if (slug) return cors(await getMovieId(slug));
-    return cors({ error: 'browse, q, ep, mid or slug required' }, 400);
+    if (seasons) return cors(await findSeasons(seasons));
+    return cors({ error: 'browse, q, ep, mid, slug or seasons required' }, 400);
   } catch (e) {
     return cors({ error: e.message }, 500);
   }
@@ -69,7 +71,24 @@ async function getEmbed(episodeId) {
   });
   var json = await res.json();
   if (!json.status || !json.message || !json.message.length) throw new Error('not available');
-  return { embed: json.message[0].server_link };
+  var embedUrl = json.message[0].server_link;
+  var hls = await extractHls(embedUrl);
+  if (hls) return { hls: hls, embed: embedUrl };
+  return { embed: embedUrl };
+}
+
+async function extractHls(embedUrl) {
+  try {
+    var res = await fetch(embedUrl, { headers: { 'User-Agent': UA, Referer: BASE + '/' } });
+    var html = await res.text();
+    var m = html.match(/SRC\s*=\s*"([^"]*\.m3u8[^"]*)"/);
+    if (m) return m[1].replace(/\\\//g, '/');
+    m = html.match(/file\s*:\s*"([^"]*\.m3u8[^"]*)"/);
+    if (m) return m[1].replace(/\\\//g, '/');
+    m = html.match(/source\s*:\s*"([^"]*\.m3u8[^"]*)"/);
+    if (m) return m[1].replace(/\\\//g, '/');
+  } catch (e) {}
+  return null;
 }
 
 async function listEpisodes(movieId) {
@@ -103,6 +122,29 @@ async function browseMovies(genre, page) {
   var lastMatch = html.match(/page=(\d+)[^"]*"[^>]*>\s*<i[^>]*fa-angle-double-right/);
   var lastPage = lastMatch ? parseInt(lastMatch[1]) : parseInt(page);
   return { items: results, page: parseInt(page), lastPage: lastPage };
+}
+
+async function findSeasons(seriesName) {
+  var res = await cfetch(BASE + '/filter?keyword=' + encodeURIComponent(seriesName) + '&vrf=');
+  var html = await res.text();
+  var seasons = [];
+  var seen = {};
+  var re = /<div class="item">[\s\S]*?<div class="version">(VF|VOSTFR)<\/div>[\s\S]*?<a[^>]*href="([^"]*)"[\s\S]*?<img[^>]*src="([^"]*)"[^>]*alt="([^"]*)"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/g;
+  var m;
+  while ((m = re.exec(html)) !== null) {
+    if (m[1] !== 'VF') continue;
+    var title = m[4];
+    var sMatch = title.match(/[Ss]aison\s*(\d+)/);
+    if (!sMatch) continue;
+    var num = parseInt(sMatch[1]);
+    if (seen[num]) continue;
+    seen[num] = true;
+    var epMatch = m[2].match(/\/ep-(\d+)/);
+    var slug = m[2].replace('https://coflix.gold/', '').replace(/\/ep-\d+.*$/, '');
+    seasons.push({ num: num, title: 'עונה ' + num, slug: slug, epId: epMatch ? epMatch[1] : '', poster: m[3] });
+  }
+  seasons.sort(function (a, b) { return a.num - b.num; });
+  return seasons;
 }
 
 async function getMovieId(slug) {
