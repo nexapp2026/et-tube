@@ -227,13 +227,23 @@ async function extractHls(embedUrl) {
 
 // --- PurStream playback ---
 
+async function resolveUrl(url) {
+  for (var i = 0; i < 5; i++) {
+    var res = await fetch(url, { method: 'HEAD', redirect: 'manual', headers: { 'User-Agent': UA } });
+    var loc = res.headers.get('location');
+    if (res.status >= 300 && res.status < 400 && loc) { url = loc; } else { break; }
+  }
+  return url;
+}
+
 async function getStreamPS(id) {
   var res = await fetch(PURSTREAM + '/stream/' + id, { headers: { 'User-Agent': UA } });
   var json = await res.json();
   if (!json.data || !json.data.items || !json.data.items.sources || !json.data.items.sources.length)
     throw new Error('not available');
   var src = json.data.items.sources[0];
-  return { mp4: src.stream_url, format: src.format || 'mp4' };
+  var mp4 = await resolveUrl(src.stream_url);
+  return { mp4: mp4, format: src.format || 'mp4' };
 }
 
 // --- Coflix episodes & seasons ---
