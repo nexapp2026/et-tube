@@ -228,10 +228,15 @@ async function extractHls(embedUrl) {
 // --- PurStream playback ---
 
 async function resolveUrl(url) {
+  var ref = '';
+  try { ref = new URL(url).origin + '/'; } catch (e) {}
   for (var i = 0; i < 5; i++) {
-    var res = await fetch(url, { method: 'HEAD', redirect: 'manual', headers: { 'User-Agent': UA } });
+    var res = await fetch(url, {
+      method: 'GET', redirect: 'manual',
+      headers: { 'User-Agent': UA, Referer: ref || 'https://purstream.now/', Accept: '*/*', Range: 'bytes=0-0' }
+    });
     var loc = res.headers.get('location');
-    if (res.status >= 300 && res.status < 400 && loc) { url = loc; } else { break; }
+    if (res.status >= 300 && res.status < 400 && loc) { ref = new URL(url).origin + '/'; url = loc; } else { break; }
   }
   return url;
 }
