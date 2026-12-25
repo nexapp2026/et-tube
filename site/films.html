@@ -442,8 +442,15 @@ function playHls(url) {
   v.style.cssText = 'width:100%;height:100%;background:#000';
   screenBox.appendChild(v);
   if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+    var tok = '';
+    try { tok = new URL(url).search; } catch(e) {}
     if (hlsPlayer) hlsPlayer.destroy();
-    hlsPlayer = new Hls({ startLevel: -1, capLevelToPlayerSize: true });
+    hlsPlayer = new Hls({
+      startLevel: -1, capLevelToPlayerSize: true,
+      xhrSetup: function(xhr, reqUrl) {
+        if (tok && reqUrl.indexOf('?') === -1) xhr.open('GET', reqUrl + tok, true);
+      }
+    });
     hlsPlayer.loadSource(url);
     hlsPlayer.attachMedia(v);
     hlsPlayer.on(Hls.Events.MANIFEST_PARSED, function () { v.play().catch(function(){}); });
