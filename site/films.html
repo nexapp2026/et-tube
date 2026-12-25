@@ -441,10 +441,7 @@ function playHls(url) {
   v.playsInline = true;
   v.style.cssText = 'width:100%;height:100%;background:#000';
   screenBox.appendChild(v);
-  if (v.canPlayType('application/vnd.apple.mpegurl')) {
-    v.src = url;
-    v.play().catch(function(){});
-  } else if (Hls.isSupported()) {
+  if (typeof Hls !== 'undefined' && Hls.isSupported()) {
     if (hlsPlayer) hlsPlayer.destroy();
     hlsPlayer = new Hls({ startLevel: -1, capLevelToPlayerSize: true });
     hlsPlayer.loadSource(url);
@@ -453,6 +450,9 @@ function playHls(url) {
     hlsPlayer.on(Hls.Events.ERROR, function (ev, d) {
       if (d.fatal) { msgEl.textContent = 'שגיאה בהפעלה'; }
     });
+  } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+    v.src = url;
+    v.play().catch(function(){});
   }
 }
 
