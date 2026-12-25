@@ -28,6 +28,7 @@ fi
 # --- 2. Check that all channels exist ---
 # Each pattern matches the exact channel entry: ['Name',
 EXPECTED=(
+  "\\['ערוץ 12',"
   "\\['ערוץ 13',"
   "\\['ערוץ 14',"
   "\\['i24NEWS',"
@@ -74,7 +75,7 @@ EXPECTED=(
 )
 
 NAMES=(
-  "ערוץ 13" "ערוץ 14" "i24NEWS"
+  "ערוץ 12" "ערוץ 13" "ערוץ 14" "i24NEWS"
   "13 קומדיה" "ערוץ הריאליטי" "הידברות"
   "TF1" "TMC" "TFX" "TF1 Séries Films" "M6" "W9" "6ter"
   "CNEWS" "franceinfo"
@@ -112,6 +113,7 @@ fi
 # --- 3. Check that stream URLs have not been tampered with ---
 # Each channel must still point to its original domain/path.
 URL_CHECKS=(
+  "ערוץ 12:keshet_12/live"
   "ערוץ 13:d198ztbnlup2iq.cloudfront.net"
   "ערוץ 14:cdn-redge.media"
   "i24NEWS:i24news"

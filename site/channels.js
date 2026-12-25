@@ -9,6 +9,7 @@ var EU = 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/';
 // behind the live edge. (franceinfo: YouTube's embedded live is sharper but stops every 40 seconds, so Dailymotion.)
 var CHANNELS = {
   he: [
+    ['ערוץ 12', 'כללי', '#0072bc', 'hls', 'https://r.il.cdn-redge.media/livehls/oil/freetv/live/keshet_12/live.livx/playlist.m3u8'],
     ['ערוץ 13', 'כללי', '#e63946', 'hls', 'https://d198ztbnlup2iq.cloudfront.net/out/v1/850e31c0e6fa4d94a44d6ccd63e4b400/index.m3u8'],
     ['ערוץ 14', 'חדשות', '#f4a261', 'hls', 'https://r.il.cdn-redge.media/livehls/oil/ch14/live/ch14/live.livx/playlist.m3u8'],
     ['i24NEWS', 'חדשות', '#3a86ff', 'hls', 'https://i24newshebrew-cdn.encoders.immergo.tv/master.m3u8'],
@@ -63,7 +64,7 @@ var CHANNELS = {
 };
 // The channel's own logo, and the plate behind it ('d' = dark plate, for a white logo).
 var LOGO = {
-  'ערוץ 13': 'ch13.png', 'ערוץ 14': 'ch14.png', 'i24NEWS': 'i24.png',
+  'ערוץ 12': 'keshet12.png', 'ערוץ 13': 'ch13.png', 'ערוץ 14': 'ch14.png', 'i24NEWS': 'i24.png',
   '13 קומדיה': 'ch13.png', 'ערוץ הריאליטי': 'reality.png', 'הידברות': 'hidabroot.png',
   'TF1': 'tf1.png', 'TMC': 'tmc.png', 'TFX': 'tfx.png', 'TF1 Séries Films': 'tf1sf.png',
   'M6': 'm6.png', 'W9': 'w9.png', '6ter': '6ter.png',
