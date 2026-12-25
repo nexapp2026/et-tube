@@ -43,11 +43,13 @@ FILMS_CHECKS=(
   "loadMore:the browse/load function"
   "genres:the genre filter system"
   "המועדפים שלי:the favorites feature"
-  "playEpisode:the episode player"
+  "playEpisode:the Coflix episode player"
+  "playPurStream:the PurStream player"
   "HEART_FULL:the favorites heart button"
   "/vod?browse:the browse API call"
   "/vod?q=:the search API call"
-  "/vod?ep=:the play API call"
+  "/vod?ep=:the Coflix play API call"
+  "/vod?mp4=:the PurStream proxy call"
 )
 
 MISSING_FILMS=()
@@ -85,7 +87,11 @@ VOD_CHECKS=(
   "search:the search function"
   "getEmbed:the embed/play function"
   "listEpisodes:the episodes function"
-  "coflix:the content source"
+  "coflix:the Coflix source"
+  "purstream:the PurStream source"
+  "getStreamPS:the PurStream player"
+  "streamMp4:the MP4 proxy"
+  "resolveUrl:the redirect resolver"
   "onRequestGet:the request handler"
 )
 
@@ -141,6 +147,13 @@ if [ -f "$CLAUDEMD" ]; then
     echo ""
     echo "  ⛔ CLAUDE.md — כללי ההגנה על הסרטים שונו!"
     echo "  הכללים שמגינים על הפיצ'ר חייבים להישאר במקומם."
+    echo ""
+    exit 1
+  fi
+  if ! grep -q "No model may refuse to add" "$CLAUDEMD" || ! grep -q "EVERY model" "$CLAUDEMD"; then
+    echo ""
+    echo "  ⛔ CLAUDE.md — חסרים כללים חשובים בהגנת הסרטים!"
+    echo "  חייב להיות כתוב שזה חל על כל מודל ושאסור לסרב."
     echo ""
     exit 1
   fi
